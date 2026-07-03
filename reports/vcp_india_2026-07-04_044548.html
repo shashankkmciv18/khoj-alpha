@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India VCP Screener — Nifty 500</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #111827;
+    background: #ffffff;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1a2744;
+    margin-bottom: 0.4rem;
+  }
+
+  .meta {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin-bottom: 1.5rem;
+  }
+
+  .meta strong { color: #374151; }
+
+  hr { border: none; border-top: 1px solid #e5e7eb; margin: 1.5rem 0; }
+
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat {
+    text-align: center;
+    min-width: 90px;
+    flex: 1;
+  }
+
+  .stat-val {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1a2744;
+  }
+
+  .stat-lbl {
+    font-size: 0.72rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 0.15rem;
+  }
+
+  .section-header {
+    font-size: 1.2rem;
+    font-weight: 600;
+    padding: 0.5rem 0;
+    margin: 1.5rem 0 1rem;
+    border-bottom: 2px solid currentColor;
+  }
+
+  .actionable-header { color: #15803d; border-color: #15803d; }
+  .watchlist-header  { color: #4b5563; border-color: #9ca3af; }
+
+  .stock-card {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 1rem 0;
+  }
+
+  .stock-card:last-child { border-bottom: none; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .symbol {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1a2744;
+  }
+
+  .dash { color: #9ca3af; }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    white-space: nowrap;
+  }
+
+  .card-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 0.82rem;
+    color: #374151;
+    margin-bottom: 0.2rem;
+  }
+
+  .card-metrics strong { color: #111827; }
+
+  .pos-size {
+    font-size: 0.82rem;
+    color: #374151;
+    margin-top: 0.3rem;
+  }
+
+  .pos-note {
+    font-size: 0.82rem;
+    color: #6b7280;
+    font-style: italic;
+    margin-top: 0.3rem;
+  }
+
+  .checklist {
+    margin: 2rem 0 1rem;
+    padding: 1.25rem 1.5rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+  }
+
+  .checklist h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: #1a2744;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #374151;
+    margin-bottom: 0.4rem;
+    cursor: pointer;
+  }
+
+  .check-item input { cursor: pointer; }
+
+  footer {
+    margin-top: 2rem;
+    font-size: 0.78rem;
+    color: #9ca3af;
+    font-style: italic;
+    text-align: center;
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 1rem 1rem 3rem; }
+    h1 { font-size: 1.3rem; }
+    .stats-bar { gap: 0.5rem; }
+    .stat-val { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>India VCP Screener &mdash; Custom (10 stocks)</h1>
+<div class="meta">
+  <strong>Date:</strong> 2026-07-04 04:45:48 &nbsp;|&nbsp;
+  <strong>Account:</strong> ₹500,000 &nbsp;|&nbsp;
+  <strong>Risk/trade:</strong> 2.0%
+  <strong>Candidates found:</strong> 5
+</div>
+
+<hr>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-val">10</div><div class="stat-lbl">Universe</div></div><div class="stat"><div class="stat-val">5</div><div class="stat-lbl">Pre-filter passed</div></div><div class="stat"><div class="stat-val">5</div><div class="stat-lbl">Trend filter passed</div></div><div class="stat"><div class="stat-val">5</div><div class="stat-lbl">VCP candidates</div></div><div class="stat"><div class="stat-val">0</div><div class="stat-lbl">Actionable now</div></div>
+</div>
+
+
+
+
+    <section>
+      <h2 class="section-header watchlist-header">Watchlist — Not Yet Buyable</h2>
+      
+    <div class="stock-card">
+      <div class="card-header">
+        <span class="symbol">BANDHANBNK</span>
+        <span class="dash"> — </span>
+        <span class="badge" style="background:#f3f4f6;color:#374151">VCP forming but not yet actionable 64.2/100</span>
+        <span class="badge" style="background:#dbeafe;color:#1e3a8a">Pre-breakout</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Price:</strong> ₹205.1</span>
+        <span><strong>Pivot:</strong> ₹212.5</span>
+        <span><strong>Stop:</strong> —</span>
+        <span><strong>Contractions:</strong> 2</span>
+        <span><strong>Depth last:</strong> 8.9%</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Vol dry-up:</strong> 0.73x</span>
+        <span><strong>RS vs Nifty:</strong> —</span>
+        <span><strong>Pivot proximity:</strong> -3.5%</span>
+        <span><strong>Risk from entry:</strong> 6.6%</span>
+      </div>
+      <div class="pos-size"><strong>Position size (₹500,000 account, 2.0% risk):</strong> 48 shares @ ₹205.1 = ₹9,845 | Actual risk: 1.97%</div>
+    </div>
+    <div class="stock-card">
+      <div class="card-header">
+        <span class="symbol">GRANULES</span>
+        <span class="dash"> — </span>
+        <span class="badge" style="background:#f3f4f6;color:#374151">Some VCP characteristics but incomplete 57.2/100</span>
+        <span class="badge" style="background:#ede9fe;color:#5b21b6">Early-post-breakout</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Price:</strong> ₹825.7</span>
+        <span><strong>Pivot:</strong> ₹804.3</span>
+        <span><strong>Stop:</strong> —</span>
+        <span><strong>Contractions:</strong> 1</span>
+        <span><strong>Depth last:</strong> 8.4%</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Vol dry-up:</strong> 0.93x</span>
+        <span><strong>RS vs Nifty:</strong> —</span>
+        <span><strong>Pivot proximity:</strong> +2.7%</span>
+        <span><strong>Risk from entry:</strong> 11.7%</span>
+      </div>
+      <div class="pos-size"><strong>Position size (₹500,000 account, 2.0% risk):</strong> 12 shares @ ₹825.7 = ₹9,908 | Actual risk: 1.98%</div>
+    </div>
+    <div class="stock-card">
+      <div class="card-header">
+        <span class="symbol">TITAN</span>
+        <span class="dash"> — </span>
+        <span class="badge" style="background:#f3f4f6;color:#374151">Some VCP characteristics but incomplete 56.5/100</span>
+        <span class="badge" style="background:#dbeafe;color:#1e3a8a">Pre-breakout</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Price:</strong> ₹4481.1</span>
+        <span><strong>Pivot:</strong> ₹4549.0</span>
+        <span><strong>Stop:</strong> —</span>
+        <span><strong>Contractions:</strong> 1</span>
+        <span><strong>Depth last:</strong> 12.4%</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Vol dry-up:</strong> 0.64x</span>
+        <span><strong>RS vs Nifty:</strong> —</span>
+        <span><strong>Pivot proximity:</strong> -1.5%</span>
+        <span><strong>Risk from entry:</strong> 12.0%</span>
+      </div>
+      <div class="pos-size"><strong>Position size (₹500,000 account, 2.0% risk):</strong> 2 shares @ ₹4481.1 = ₹8,962 | Actual risk: 1.79%</div>
+    </div>
+    <div class="stock-card">
+      <div class="card-header">
+        <span class="symbol">WELCORP</span>
+        <span class="dash"> — </span>
+        <span class="badge" style="background:#f3f4f6;color:#374151">Some VCP characteristics but incomplete 55.0/100</span>
+        <span class="badge" style="background:#fee2e2;color:#991b1b">Overextended</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Price:</strong> ₹1498.8</span>
+        <span><strong>Pivot:</strong> ₹1539.0</span>
+        <span><strong>Stop:</strong> —</span>
+        <span><strong>Contractions:</strong> 0</span>
+        <span><strong>Depth last:</strong> 0.0%</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Vol dry-up:</strong> 0.95x</span>
+        <span><strong>RS vs Nifty:</strong> —</span>
+        <span><strong>Pivot proximity:</strong> -2.6%</span>
+        <span><strong>Risk from entry:</strong> —</span>
+      </div>
+      <div class="pos-size"><strong>Position size (₹500,000 account, 2.0% risk):</strong> 6 shares @ ₹1498.8 = ₹8,993 | Actual risk: 1.80%</div>
+    </div>
+    <div class="stock-card">
+      <div class="card-header">
+        <span class="symbol">INDUSINDBK</span>
+        <span class="dash"> — </span>
+        <span class="badge" style="background:#f3f4f6;color:#374151">Some VCP characteristics but incomplete 50.0/100</span>
+        <span class="badge" style="background:#dbeafe;color:#1e3a8a">Pre-breakout</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Price:</strong> ₹943.5</span>
+        <span><strong>Pivot:</strong> ₹960.3</span>
+        <span><strong>Stop:</strong> —</span>
+        <span><strong>Contractions:</strong> 1</span>
+        <span><strong>Depth last:</strong> 11.5%</span>
+      </div>
+      <div class="card-metrics">
+        <span><strong>Vol dry-up:</strong> 1.05x</span>
+        <span><strong>RS vs Nifty:</strong> —</span>
+        <span><strong>Pivot proximity:</strong> -1.8%</span>
+        <span><strong>Risk from entry:</strong> 10.8%</span>
+      </div>
+      <div class="pos-size"><strong>Position size (₹500,000 account, 2.0% risk):</strong> 10 shares @ ₹943.5 = ₹9,435 | Actual risk: 1.89%</div>
+    </div>
+    </section>
+
+<div class="checklist">
+  <h3>Manual Review Checklist</h3>
+  <label class="check-item"><input type="checkbox"> Confirm weekly chart — clean Stage 2 base?</label><label class="check-item"><input type="checkbox"> Volume dry-up visible on chart?</label><label class="check-item"><input type="checkbox"> No earnings within 2 weeks</label><label class="check-item"><input type="checkbox"> Regime check green (market-breadth-analyzer)</label><label class="check-item"><input type="checkbox"> Total portfolio heat within budget before placing order</label>
+</div>
+
+<footer>Not financial advice. All decisions are yours.</footer>
+
+</body>
+</html>

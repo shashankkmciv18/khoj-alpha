@@ -1,0 +1,74 @@
+name: daily-india-scan
+description: Daily morning scan for Indian equity swing opportunities using VCP methodology
+cadence: daily, pre-market (8:00-9:15 AM IST)
+prerequisites:
+  - python: ">=3.9"
+  - packages: ["yfinance"]
+  - api_keys: none
+
+steps:
+  - step: 1
+    skill: macro-regime-detector-india
+    purpose: Determine current market regime and sector focus
+    script: skills/macro-regime-detector/scripts/detect_regime_india.py
+    command: python3 skills/macro-regime-detector/scripts/detect_regime_india.py --output-dir reports/
+    gate:
+      condition: screening_gate == "HOLD"
+      action: stop_workflow
+      message: "Regime is Contraction — preserve cash, no new longs today"
+    output_keys:
+      - regime
+      - sector_leaders
+      - portfolio_posture
+      - vcp_sector_filter
+      - screening_gate
+
+  - step: 2
+    skill: market-breadth-analyzer-india
+    purpose: Confirm market health and set capital deployment level
+    script: skills/market-breadth-analyzer/scripts/analyze_breadth_india.py
+    command: python3 skills/market-breadth-analyzer/scripts/analyze_breadth_india.py --output-dir reports/
+    gate:
+      condition: regime_gate == "HOLD"
+      action: stop_workflow
+      message: "Breadth score < 35 — market too weak, raise cash"
+    output_keys:
+      - composite_score
+      - exposure_guidance
+      - regime_gate
+      - vcp_screening_allowed
+
+  - step: 3
+    skill: vcp-screener-india
+    purpose: Find VCP setups in Nifty 500 stocks
+    script: skills/vcp-screener/scripts/screen_vcp_india.py
+    command: python3 skills/vcp-screener/scripts/screen_vcp_india.py --output-dir reports/
+    note: Prefer candidates from step 1 vcp_sector_filter. Adjust --account-size and --risk-pct to your values.
+    output_keys:
+      - actionable_candidates
+      - watchlist_candidates
+
+  - step: 4
+    type: manual
+    label: Chart review
+    checklist:
+      - Confirm weekly chart — clean Stage 2 base?
+      - Volume dry-up visible on chart?
+      - No earnings within 2 weeks (check NSE earnings calendar)
+      - Regime check green from Step 1
+      - Total portfolio heat within capital deployment budget from Step 2
+
+  - step: 5
+    type: manual
+    label: Execute at broker
+    note: All orders placed manually at your broker (Zerodha, Groww, etc.). No auto-execution.
+    reminders:
+      - Use position size from VCP screener output
+      - Set stop-loss order immediately after entry
+      - Record trade thesis in journal
+
+notes:
+  - Run after 8:00 AM IST; before market open at 9:15 AM IST
+  - Steps 1 and 2 take ~2-3 minutes each (yfinance downloads)
+  - Step 3 takes ~5-10 minutes for Nifty 500 scan
+  - Total daily time commitment including chart review ~20-30 minutes
