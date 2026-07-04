@@ -307,7 +307,7 @@ def main():
         "portfolio_posture": classification["portfolio_posture"],
         "vcp_sector_filter": classification["vcp_sector_filter"],
         "screening_gate": classification["screening_gate"],
-        "ratios": {k: round(v, 3) if v is not None else None for k, v in ratios.items() if k != "vix_level"},
+        "ratios": {k: round(v, 3) if isinstance(v, (int, float)) else v for k, v in ratios.items() if k not in ("vix_level", "vix_regime")},
         "vix_level": ratios.get("vix_level"),
         "vix_regime": ratios.get("vix_regime"),
     }

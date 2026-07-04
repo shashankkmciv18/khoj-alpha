@@ -6,6 +6,7 @@ import json
 import os
 import sys
 from datetime import datetime
+from typing import Optional
 
 try:
     import yfinance as yf
@@ -76,7 +77,7 @@ def count_distribution_days(bars: list[dict], n_sessions: int) -> int:
     return count
 
 
-def find_recent_ftd(bars: list[dict], low_idx: int, lookback: int = 10) -> dict | None:
+def find_recent_ftd(bars: list[dict], low_idx: int, lookback: int = 10) -> Optional[dict]:
     """Look for an FTD in the last `lookback` bars (after the swing low).
 
     FTD: day 4+ from low, close up 1.7%+, volume > prior day volume.

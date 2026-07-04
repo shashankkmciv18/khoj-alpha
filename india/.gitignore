@@ -1,0 +1,25 @@
+# Generated scan output
+reports/
+logs/
+
+# SQLite trade database (local only)
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Temp dashboard output
+/tmp/india_dashboard/
+
+# OS
+.DS_Store
+*.swp

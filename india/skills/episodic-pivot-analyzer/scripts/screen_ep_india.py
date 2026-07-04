@@ -18,6 +18,14 @@ except ImportError:
     print("ERROR: yfinance not installed. Run: pip install yfinance", file=sys.stderr)
     sys.exit(1)
 
+from pathlib import Path as _Path
+sys.path.insert(0, str(_Path(__file__).parent.parent.parent.parent / "dashboard"))
+try:
+    from price_cache import PriceCache as _PriceCache
+    _disk_cache = _PriceCache()
+except Exception:
+    _disk_cache = None
+
 NSE_LIQUID = [
     "RELIANCE.NS","TCS.NS","HDFCBANK.NS","INFY.NS","ICICIBANK.NS","HINDUNILVR.NS",
     "ITC.NS","SBIN.NS","BAJFINANCE.NS","BHARTIARTL.NS","KOTAKBANK.NS","LT.NS",
@@ -35,6 +43,10 @@ NSE_LIQUID = [
 
 
 def fetch_history(symbol: str, days: int = 40) -> list[dict]:
+    if _disk_cache and _disk_cache.is_fresh(symbol):
+        rows = _disk_cache.get_history(symbol, days)
+        if rows:
+            return rows
     try:
         ticker = yf.Ticker(symbol)
         df = ticker.history(period=f"{days + 30}d", auto_adjust=True)
@@ -54,7 +66,10 @@ def fetch_history(symbol: str, days: int = 40) -> list[dict]:
                 "volume": int(row["Volume"]),
             })
         records.sort(key=lambda x: x["date"], reverse=True)
-        return records[:days]
+        records = records[:days]
+        if _disk_cache and records:
+            _disk_cache.upsert_history(symbol, records)
+        return records
     except Exception as exc:
         print(f"  WARN: {symbol}: {exc}", file=sys.stderr)
         return []

@@ -3,6 +3,7 @@
 
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Optional
 
 try:
@@ -10,6 +11,14 @@ try:
 except ImportError:
     print("ERROR: yfinance not installed. Run: pip install yfinance", file=sys.stderr)
     raise
+
+_DASH = Path(__file__).parent.parent.parent.parent / "dashboard"
+sys.path.insert(0, str(_DASH))
+try:
+    from price_cache import PriceCache as _PriceCache
+    _disk_cache: Optional["_PriceCache"] = _PriceCache()
+except Exception:
+    _disk_cache = None
 
 
 class NSEDataCollector:
@@ -25,6 +34,13 @@ class NSEDataCollector:
         cache_key = f"{symbol}:{days}"
         if cache_key in self._hist_cache:
             return {"historical": self._hist_cache[cache_key]}
+
+        # Check persistent disk cache before hitting Yahoo
+        if _disk_cache and _disk_cache.is_fresh(symbol):
+            rows = _disk_cache.get_history(symbol, days)
+            if rows:
+                self._hist_cache[cache_key] = rows
+                return {"historical": rows}
 
         try:
             period_days = days + 60
@@ -56,6 +72,8 @@ class NSEDataCollector:
             records = records[:days]
 
             self._hist_cache[cache_key] = records
+            if _disk_cache and records:
+                _disk_cache.upsert_history(symbol, records)
             return {"historical": records}
 
         except Exception as exc:
@@ -66,12 +84,49 @@ class NSEDataCollector:
         """Return quote dict keyed by symbol in FMP-compatible format."""
         result: dict[str, dict] = {}
 
+        # Serve fresh symbols directly from disk cache (no Yahoo call needed)
+        need_fetch = []
+        for sym in symbols:
+            if sym in self._quote_cache:
+                result[sym] = self._quote_cache[sym]
+            elif _disk_cache and _disk_cache.is_fresh(sym):
+                q = self._quote_from_cache(sym)
+                if q:
+                    self._quote_cache[sym] = q
+                    result[sym] = q
+                else:
+                    need_fetch.append(sym)
+            else:
+                need_fetch.append(sym)
+
         chunk_size = 50
-        for i in range(0, len(symbols), chunk_size):
-            chunk = symbols[i : i + chunk_size]
+        for i in range(0, len(need_fetch), chunk_size):
+            chunk = need_fetch[i : i + chunk_size]
             self._fetch_quote_chunk(chunk, result)
 
         return result
+
+    def _quote_from_cache(self, symbol: str) -> Optional[dict]:
+        """Build a quote dict from cached OHLCV rows — no API call."""
+        try:
+            rows = _disk_cache.get_history(symbol, 252)  # type: ignore[union-attr]
+            if not rows:
+                return None
+            price    = rows[0]["close"]
+            year_high = max(r["high"] for r in rows if r["high"])
+            year_low  = min(r["low"]  for r in rows if r["low"] and r["low"] > 0)
+            last_vol  = rows[0]["volume"] or 0
+            avg_vol   = int(sum(r["volume"] or 0 for r in rows[:50]) / min(50, len(rows)))
+            return {
+                "price":     price,
+                "yearHigh":  year_high,
+                "yearLow":   year_low,
+                "volume":    last_vol,
+                "avgVolume": avg_vol,
+                "marketCap": 0,  # not in OHLCV; pre-filter doesn't require it
+            }
+        except Exception:
+            return None
 
     def _fetch_quote_chunk(self, symbols: list[str], result: dict[str, dict]) -> None:
         cached = [s for s in symbols if s in self._quote_cache]
