@@ -52,7 +52,12 @@ def get_nifty500_symbols() -> list[str]:
         }
         req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=10) as resp:
-            content = resp.read().decode("utf-8")
+            raw = resp.read()
+            encoding = resp.headers.get("Content-Encoding", "")
+            if encoding == "gzip" or raw[:2] == b"\x1f\x8b":
+                import gzip
+                raw = gzip.decompress(raw)
+            content = raw.decode("utf-8")
 
         import csv
 
