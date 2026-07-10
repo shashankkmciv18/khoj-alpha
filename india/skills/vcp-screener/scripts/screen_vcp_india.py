@@ -231,6 +231,22 @@ def compute_position_size(
     return {"shares": shares, "capital": capital, "actual_risk_pct": actual_risk_pct, "note": ""}
 
 
+def _compute_breakout_date(historical: list[dict], pivot: Optional[float]) -> Optional[str]:
+    """Date the stock most recently closed above the pivot (oldest bar of the current
+    above-pivot streak). None if not yet above pivot. `historical` is newest-first."""
+    if not pivot or not historical:
+        return None
+    if (historical[0].get("close") or 0) <= pivot:
+        return None  # still pre-breakout
+    bd = historical[0].get("date")
+    for bar in historical:
+        if (bar.get("close") or 0) > pivot:
+            bd = bar.get("date")
+        else:
+            break
+    return bd
+
+
 def analyze_stock(
     symbol: str,
     historical: list[dict],
@@ -354,6 +370,7 @@ def analyze_stock(
         "cap_reason": composite.get("cap_reason"),
         "sma200_distance_pct": round(sma200_distance_pct, 1) if sma200_distance_pct is not None else None,
         "distance_from_pivot_pct": piv_result.get("distance_from_pivot_pct"),
+        "breakout_date": _compute_breakout_date(historical, pivot_price),
         "weakest_component": composite["weakest_component"],
         "weakest_score": composite["weakest_score"],
         "strongest_component": composite["strongest_component"],

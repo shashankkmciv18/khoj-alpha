@@ -20,6 +20,7 @@ except ImportError:
     print("ERROR: Missing dependencies. Run: pip install fastapi uvicorn")
     sys.exit(1)
 
+
 # ── Paths ──────────────────────────────────────────────────────────────────
 BASE = Path(__file__).parent.parent
 VCP_SCRIPT     = BASE / "skills/vcp-screener/scripts/screen_vcp_india.py"
@@ -215,10 +216,14 @@ def _extract_candidates(strategy: str, results: list) -> list[dict]:
             stop  = r.get("stop_price")
             risk  = r.get("risk_pct")
             rs_rank = None
+            sue_mod = r.get("sue_modifier", 0)
+            interp  = r.get("earnings_interpretation", "")
             thesis = (
                 f"Score {score}/100 · {phase} · "
                 f"Gap {r.get('initial_gap_pct',0):.1f}% · "
-                f"Vol {r.get('volume_ratio',0):.1f}x"
+                f"Vol {r.get('volume_ratio',0):.1f}x · "
+                f"SUE {sue_mod:+d}"
+                + (f" | {interp}" if interp else "")
             )
             state = phase
 
@@ -398,6 +403,7 @@ app.add_middleware(
 )
 
 
+
 # ── Helpers ────────────────────────────────────────────────────────────────
 def _latest_json(prefix: str) -> Optional[dict]:
     files = sorted(TMP_DIR.glob(f"{prefix}_*.json"), reverse=True)
@@ -460,8 +466,8 @@ def _scan_worker(account_size: float, risk_pct: float, universe_size: int) -> No
         stdout, stderr = _run_script(
             VCP_SCRIPT,
             [
-                "--max-candidates", str(universe_size),
-                "--top", "20",
+                "--max-candidates", str(universe_size * 4),
+                "--top", str(universe_size),
                 "--account-size", str(int(account_size)),
                 "--risk-pct", str(risk_pct),
                 "--output-dir", out_dir,
@@ -548,7 +554,7 @@ async def status():
 class ScanRequest(BaseModel):
     account_size: float = 500000
     risk_pct: float = 2.0
-    universe_size: int = 50
+    universe_size: int = 100
 
 
 @app.post("/api/scan")
@@ -631,6 +637,25 @@ async def list_trades(status: Optional[str] = None):
 @app.get("/api/trades/report")
 async def trade_report():
     return _trade_report()
+
+
+@app.get("/api/plan")
+async def trade_plan(account_size: float = 500000, risk_pct: float = 2.0):
+    """Breakout trade plans from the latest VCP scan + open positions, with
+    portfolio-heat accounting. Pure calculation (no broker)."""
+    import trade_planner
+    with _lock:
+        vcp = _state.get("vcp") or {}
+    results = vcp.get("results") or vcp.get("candidates") or []
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    opens = [dict(r) for r in con.execute(
+        "SELECT symbol, entry_price, stop_price, shares FROM trades WHERE status='ACTIVE'"
+    ).fetchall()]
+    con.close()
+    return trade_planner.plan_trades(
+        results, account_size=account_size, open_positions=opens, base_risk_pct=risk_pct
+    )
 
 
 @app.get("/api/trades/{trade_id}")
@@ -768,6 +793,57 @@ async def set_exit(trade_id: int, req: ExitUpdate):
     return {"id": trade_id, "status": "CLOSED", "pnl": round(pnl, 2), "pnl_r": round(pnl_r, 2)}
 
 
+class TradeEdit(BaseModel):
+    entry_price: Optional[float] = None
+    exit_price: Optional[float] = None
+    shares: Optional[int] = None
+    entry_date: Optional[str] = None   # YYYY-MM-DD, user-set start date
+    exit_date: Optional[str] = None    # YYYY-MM-DD, user-set end date
+    note: Optional[str] = None
+
+@app.patch("/api/trades/{trade_id}/edit")
+async def edit_trade(trade_id: int, req: TradeEdit):
+    """Manually edit entry/exit price, qty, and start/end dates. Recomputes P&L."""
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    row = con.execute("SELECT * FROM trades WHERE id=?", (trade_id,)).fetchone()
+    if not row:
+        con.close()
+        raise HTTPException(status_code=404, detail="Trade not found")
+    trade = _db_trade(row)
+
+    entry      = req.entry_price if req.entry_price is not None else trade.get("entry_price")
+    exit_p     = req.exit_price  if req.exit_price  is not None else trade.get("exit_price")
+    shares     = req.shares      if req.shares      is not None else (trade.get("shares") or 1)
+    entry_date = req.entry_date  if req.entry_date  is not None else trade.get("entry_date")
+    exit_date  = req.exit_date   if req.exit_date   is not None else trade.get("exit_date")
+    stop       = trade.get("stop_price") or (entry * 0.92 if entry else None)
+
+    pnl = pnl_pct = pnl_r = None
+    if entry and exit_p:
+        pnl     = round((exit_p - entry) * shares, 2)
+        pnl_pct = round((exit_p - entry) / entry * 100, 2)
+        rps     = (entry - stop) if stop else 0
+        pnl_r   = round((exit_p - entry) / rps, 2) if rps > 0 else 0
+
+    notes = trade["notes"]
+    notes.append({"ts": now, "text": req.note or (
+        f"Edited: entry ₹{entry} · exit ₹{exit_p} · {shares} sh · "
+        f"{entry_date or '—'}→{exit_date or '—'}" +
+        (f" | P&L ₹{pnl:+.0f} ({pnl_pct:+.1f}%)" if pnl is not None else "")
+    )})
+    con.execute("""
+        UPDATE trades SET entry_price=?, exit_price=?, shares=?,
+               entry_date=?, exit_date=?, pnl=?, pnl_pct=?, pnl_r=?,
+               notes=?, updated_at=? WHERE id=?
+    """, (entry, exit_p, shares, entry_date, exit_date,
+          pnl, pnl_pct, pnl_r, json.dumps(notes), now, trade_id))
+    con.commit()
+    con.close()
+    return {"id": trade_id, "pnl": pnl, "pnl_pct": pnl_pct, "pnl_r": pnl_r}
+
+
 class NoteAdd(BaseModel):
     text: str
 
@@ -805,6 +881,24 @@ async def vcp_frequency(days: int = 30):
     """, (-days,)).fetchall()
     con.close()
     return [dict(r) for r in rows]
+
+
+# ── PEAD-only refresh ─────────────────────────────────────────────────────
+@app.post("/api/scan/pead")
+async def scan_pead_only():
+    """Run only the PEAD screener and hot-reload its results into state."""
+    def _worker():
+        global _logs
+        out_dir = str(TMP_DIR)
+        stdout, stderr = _run_script(PEAD_SCRIPT, ["--output-dir", out_dir, "--lookback-days", "30"])
+        pead = _latest_json("pead_india")
+        with _lock:
+            _state["pead"] = pead
+        _logs = stdout + ("\nSTDERR: " + stderr if stderr else "")
+
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()
+    return {"status": "started"}
 
 
 # ── Cache endpoints ────────────────────────────────────────────────────────

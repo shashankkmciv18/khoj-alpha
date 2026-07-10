@@ -18,6 +18,11 @@ VCP Characteristics:
 
 from typing import Optional
 
+# Near-miss tolerance (percentage points) on the T1 depth minimum. A first
+# contraction within this band below the min stays valid (flagged) instead of
+# being nuked — e.g. 9.8% T1 against a 10% target.
+T1_DEPTH_TOLERANCE = 1.5
+
 
 def calculate_vcp_pattern(
     historical_prices: list[dict],
@@ -521,10 +526,18 @@ def _validate_vcp(
         return {"valid": False, "issues": [f"Need at least {min_contractions} contractions"]}
 
     # Check T1 depth (8-35% for large-caps)
+    # Near-miss tolerance: within T1_DEPTH_TOLERANCE pts below the min stays valid
+    # (flagged), so a 9.8% T1 against a 10% target isn't nuked. Only a genuinely
+    # shallow T1 (below min - tolerance) invalidates the pattern.
     t1_depth = contractions[0]["depth_pct"]
-    if t1_depth < t1_depth_min:
+    if t1_depth < t1_depth_min - T1_DEPTH_TOLERANCE:
         issues.append(f"T1 depth too shallow ({t1_depth:.1f}%, need >= {t1_depth_min}%)")
         valid = False
+    elif t1_depth < t1_depth_min:
+        issues.append(
+            f"T1 slightly shallow ({t1_depth:.1f}%, target {t1_depth_min}% — near-miss, allowed)"
+        )
+        # Don't invalidate — within tolerance band
     elif t1_depth > 35:
         issues.append(f"T1 depth too deep ({t1_depth:.1f}%, prefer <= 35%)")
         # Don't invalidate, just flag

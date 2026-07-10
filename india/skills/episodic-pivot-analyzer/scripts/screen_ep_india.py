@@ -41,6 +41,43 @@ NSE_LIQUID = [
     "LAURUSLABS.NS","GLENMARK.NS",
 ]
 
+NSE_MIDCAP = [
+    # Financials
+    "ABCAPITAL.NS","AUBANK.NS","CANFINHOME.NS","CHOLAFIN.NS","CREDITACC.NS",
+    "FEDERALBNK.NS","HDFCAMC.NS","IDFCFIRSTB.NS","M&MFIN.NS","MANAPPURAM.NS",
+    "MFSL.NS","MUTHOOTFIN.NS","PNB.NS","UJJIVANSFB.NS","CAMS.NS","CDSL.NS",
+    # IT / Tech
+    "COFORGE.NS","CYIENT.NS","HAPPSTMNDS.NS","KPITTECH.NS","LTIM.NS","LTTS.NS",
+    "MPHASIS.NS","OFSS.NS","PERSISTENT.NS","TANLA.NS","TATAELXSI.NS","ROUTE.NS",
+    # Pharma / Healthcare
+    "AJANTPHARM.NS","ALKEM.NS","APLLTD.NS","BIOCON.NS","LALPATHLAB.NS",
+    "MAXHEALTH.NS","METROPOLIS.NS","NATCOPHARM.NS","NAVINFLUOR.NS","SANOFI.NS",
+    "SUVENPHAR.NS","THYROCARE.NS","ZYDUSLIFE.NS","IPCA.NS","JBCHEPHARM.NS",
+    # Auto / Auto ancillary
+    "APOLLOTYRE.NS","BALKRISIND.NS","BHARATFORG.NS","ESCORTS.NS","EXIDEIND.NS",
+    "SONACOMS.NS","TIINDIA.NS","TIMKEN.NS","TVSMOTORS.NS","UNOMINDA.NS",
+    # Consumer / FMCG
+    "BATAINDIA.NS","EMAMILTD.NS","MARICO.NS","PAGEIND.NS","RADICO.NS",
+    "RELAXO.NS","UBL.NS","VAIBHAVGBL.NS","WHIRLPOOL.NS","VSTIND.NS",
+    # Capital goods / Industrials
+    "CUMMINSIND.NS","ENGINERSIN.NS","HONAUT.NS","SKFINDIA.NS","THERMAX.NS",
+    "NBCC.NS","RITES.NS","SCHNEIDER.NS","TRITURBINE.NS","GRINDWELL.NS",
+    # Chemicals
+    "ATUL.NS","DEEPAKNTR.NS","FLUOROCHEM.NS","GNFC.NS","GSFC.NS","SUMICHEM.NS",
+    "NOCIL.NS","SUDARSCHEM.NS",
+    # Real estate / Infra / Logistics
+    "BRIGADE.NS","GODREJPROP.NS","PRESTIGE.NS","DELHIVERY.NS","NAUKRI.NS",
+    # Cement / Materials
+    "JKCEMENT.NS","RAMCOCEM.NS","TRIDENT.NS","SUPREMEIND.NS","PRINCEPIPES.NS",
+    # Diversified
+    "ASTRAL.NS","BERGEPAINT.NS","DIXON.NS","INOXWIND.NS","JSWENERGY.NS",
+    "JUBLFOOD.NS","KAJARIACER.NS","KANSAINER.NS","KEI.NS","TATACOMM.NS",
+    "TATACHEM.NS","VGUARD.NS","VOLTAS.NS","BLUESTARCO.NS","CROMPTON.NS",
+    "RAJESHEXPO.NS","INDUSTOWER.NS","IRFC.NS","CRISIL.NS","GICRE.NS",
+]
+
+NSE_UNIVERSE = list(dict.fromkeys(NSE_LIQUID + NSE_MIDCAP))
+
 
 def fetch_history(symbol: str, days: int = 40) -> list[dict]:
     if _disk_cache and _disk_cache.is_fresh(symbol):
@@ -308,7 +345,7 @@ def main() -> None:
     parser.add_argument("--output-dir", default="reports/")
     args = parser.parse_args()
 
-    symbols = args.universe or NSE_LIQUID
+    symbols = args.universe or NSE_UNIVERSE
     print("=" * 70)
     print("India Episodic Pivot Analyzer — Stockbee EP Style")
     print("=" * 70)

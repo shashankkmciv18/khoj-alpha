@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Khoj — India Trading Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235B6CF9'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='800' fill='white'%3EK%3C/text%3E%3C/svg%3E">
 <style>
 :root {
   --bg:        #F4F5F7;
@@ -233,8 +234,30 @@ body { min-height:100vh; display:flex; }
 
 /* ── VCP LIST TABLE ── */
 .vcp-toolbar {
-  display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;
+  display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem; flex-wrap:wrap;
 }
+.vcp-toolbar-sep { width:1px; height:1.1rem; background:var(--border-h); margin:0 0.15rem; }
+/* State guide chip + popover (anchored top-right of Overall Gate) */
+.sum-label { position:relative; }
+.sg-chip { margin-left:auto; font-size:0.6rem; font-weight:600; letter-spacing:0.02em; text-transform:none;
+  padding:0.16rem 0.5rem; border-radius:20px; border:1px solid var(--border); background:var(--surface);
+  color:var(--text-2); cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+.sg-chip:hover { border-color:var(--border-h); color:var(--text-1); }
+.sg-pop { position:absolute; top:calc(100% + 8px); right:0; z-index:60; width:440px; max-width:78vw;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:0 8px 28px rgba(0,0,0,0.14); display:none; text-transform:none; letter-spacing:normal; }
+.sg-pop.open { display:block; }
+.sg-pop-hdr { padding:0.6rem 0.8rem; font-size:0.72rem; font-weight:600; color:var(--text-1); border-bottom:1px solid var(--border); }
+.sl-grid { padding:0.5rem 0.6rem; display:flex; flex-direction:column; gap:0.25rem; }
+.sl-row { display:grid; grid-template-columns:104px 1fr; grid-template-areas:"pill where" "pill verdict"; gap:0 0.55rem; align-items:center;
+  font-size:0.68rem; font-weight:400; padding:0.28rem 0.5rem; border-radius:5px; border-left:3px solid var(--border); }
+.sl-row.sl-buy  { background:rgba(16,185,129,0.07); border-left-color:var(--green); }
+.sl-row.sl-warn { background:rgba(245,158,11,0.07); border-left-color:var(--amber); }
+.sl-row.sl-no   { background:rgba(239,68,68,0.05); border-left-color:var(--red); }
+.sl-pill { grid-area:pill; font-family:var(--mono); font-weight:600; color:var(--text-1); font-size:0.66rem; }
+.sl-where { grid-area:where; color:var(--text-3); }
+.sl-verdict { grid-area:verdict; color:var(--text-2); font-weight:500; }
+.sl-foot { padding:0.5rem 0.8rem 0.65rem; font-size:0.66rem; color:var(--text-3); border-top:1px solid var(--border); }
 .vcp-total { font-size:0.7rem; color:var(--text-3); margin-left:auto; }
 .vcp-filter-btn {
   font-size:0.65rem; font-weight:600; padding:0.22rem 0.65rem;
@@ -306,6 +329,16 @@ body { min-height:100vh; display:flex; }
 .vt-pos-risk { color:var(--amber); margin-left:0.35rem; }
 .vt-pos-note { color:var(--text-3); font-style:italic; font-family:var(--sans); }
 
+/* ── EARNINGS STREAK (PEAD cards) ── */
+.eq-row { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap; }
+.eq-lbl { font-size:0.59rem; color:var(--text-3); text-transform:uppercase; letter-spacing:0.05em; white-space:nowrap; }
+.eq-dots { display:flex; gap:0.25rem; }
+.eq-dot { font-size:0.78rem; font-weight:700; width:1.2rem; height:1.2rem; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:default; }
+.eq-beat { background:rgba(34,197,94,0.15); color:#22c55e; }
+.eq-miss { background:rgba(239,68,68,0.13); color:#ef4444; }
+.eq-unk  { background:rgba(148,163,184,0.15); color:var(--text-3); }
+.eq-interp { font-size:0.68rem; color:var(--text-2); line-height:1.45; padding:0.5rem 0.6rem; background:var(--surface-2,rgba(0,0,0,0.03)); border-left:2px solid var(--border); border-radius:0 4px 4px 0; margin-bottom:0.7rem; }
+
 /* ── CARD GRID (PEAD / EP / MB still use cards) ── */
 .card-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0.85rem; }
 @media(max-width:1100px){ .card-grid{ grid-template-columns:repeat(2,1fr); } }
@@ -325,7 +358,9 @@ body { min-height:100vh; display:flex; }
 .c-sym { font-size:1rem; font-weight:700; letter-spacing:-0.02em; color:var(--text-1); line-height:1.1; }
 .c-right { display:flex; flex-direction:column; align-items:flex-end; gap:0.22rem; }
 .c-score-lbl { font-family:var(--mono); font-size:0.67rem; color:var(--text-3); font-variant-numeric:tabular-nums; }
-.c-prices { display:grid; grid-template-columns:repeat(3,1fr); gap:0.5rem; padding-bottom:0.8rem; margin-bottom:0.8rem; border-bottom:1px solid var(--border); }
+.c-prices { display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem; padding-bottom:0.6rem; margin-bottom:0.6rem; border-bottom:1px solid var(--border); }
+.entry-trigger { color:#f59e0b !important; }
+.entry-note { font-size:0.67rem; color:var(--text-2); background:rgba(245,158,11,0.07); border-left:2px solid #f59e0b; padding:0.4rem 0.6rem; border-radius:0 4px 4px 0; margin-bottom:0.6rem; line-height:1.4; }
 .c-price-lbl { font-size:0.59rem; color:var(--text-3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.16rem; }
 .c-price-val { font-family:var(--mono); font-size:0.86rem; font-weight:600; color:var(--text-1); font-variant-numeric:tabular-nums; }
 .c-price-val.na { color:var(--text-3); font-size:0.78rem; }
@@ -378,6 +413,25 @@ body { min-height:100vh; display:flex; }
 .tc-btn.primary:hover { opacity:0.88; }
 .tc-btn.danger  { color:var(--red); border-color:var(--red-bd); background:var(--red-bg); }
 
+/* Trade plan block + portfolio heat */
+.plan-block { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin-bottom:1rem; overflow:hidden; }
+.plan-hdr { display:flex; align-items:center; gap:1rem; padding:0.7rem 0.95rem; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.plan-title { font-size:0.8rem; font-weight:700; color:var(--text-1); }
+.plan-heat { margin-left:auto; display:grid; grid-template-columns:auto auto; gap:0.15rem 0.6rem; align-items:center; min-width:260px; }
+.plan-heat-lbl { font-size:0.6rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-3); }
+.plan-heat-val { font-size:0.85rem; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
+.plan-heat-track { grid-column:1/3; height:5px; border-radius:3px; background:var(--surface-2); overflow:hidden; }
+.plan-heat-fill { height:100%; background:var(--green); transition:width .3s; }
+.plan-heat.warn .plan-heat-val { color:var(--amber); } .plan-heat.warn .plan-heat-fill { background:var(--amber); }
+.plan-heat.over .plan-heat-val { color:var(--red); }   .plan-heat.over .plan-heat-fill { background:var(--red); }
+.plan-heat.ok .plan-heat-val { color:var(--green); }
+.plan-heat-sub { grid-column:1/3; font-size:0.63rem; color:var(--text-3); }
+.netpnl-banner { display:flex; align-items:baseline; gap:1rem; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.3rem; margin-bottom:1.1rem; }
+.netpnl-lbl { font-size:0.7rem; font-weight:600; letter-spacing:0.07em; text-transform:uppercase; color:var(--text-3); }
+.netpnl-val { font-size:1.9rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.netpnl-val.win { color:var(--green); }
+.netpnl-val.loss { color:var(--red); }
+.netpnl-sub { font-size:0.72rem; color:var(--text-3); margin-left:auto; }
 .report-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0.75rem; margin-bottom:1.5rem; }
 @media(max-width:700px){ .report-grid{ grid-template-columns:repeat(2,1fr); } }
 .report-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:0.85rem 1rem; }
@@ -439,6 +493,31 @@ footer { border-top:1px solid var(--border); padding:0.55rem 1.5rem; display:fle
   .sidebar { display:none; }
   .summary { grid-template-columns:1fr; }
 }
+.vt-depth-last { font-weight:600; }
+.th-sort { cursor:pointer; user-select:none; }
+.th-sort:hover { color:var(--text-1); }
+.th-filter { padding:0.2rem 0.3rem !important; background:var(--surface-2); }
+.filter-row th { background:var(--surface-2); border-bottom:2px solid var(--border-h); }
+.col-filter { width:100%; background:#fff; border:1px solid var(--border); border-radius:3px; color:var(--text-2); font-size:0.62rem; padding:0.2rem 0.35rem; font-family:var(--mono); outline:none; box-sizing:border-box; transition:border-color .15s; }
+.col-filter::placeholder { color:var(--text-3); }
+.col-filter:focus { border-color:var(--amber); color:var(--text-1); box-shadow:0 0 0 2px rgba(245,158,11,0.12); }
+.col-filter-active { border-color:var(--amber) !important; background:rgba(245,158,11,0.06) !important; color:#92660a !important; font-weight:600; }
+.col-filter option { background:#fff; color:var(--text-1); }
+.vcp-filter-btn.warn { color:var(--amber); border-color:var(--amber); background:rgba(245,158,11,0.06); }
+/* TradingView link */
+.tv-link { cursor:pointer; }
+.tv-link:hover { text-decoration:underline; }
+.tv-icon { font-size:0.6rem; opacity:0.5; vertical-align:super; }
+/* Recommendation badge */
+.rec-badge { font-size:0.65rem; font-weight:700; letter-spacing:0.05em; padding:0.2rem 0.5rem; border-radius:4px; }
+.rec-buy   { background:rgba(34,197,94,0.15); color:#22c55e; border:1px solid rgba(34,197,94,0.3); }
+.rec-hold  { background:rgba(245,158,11,0.12); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); }
+.rec-avoid { background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); }
+/* TP row */
+.c-tp-row { display:flex; align-items:center; gap:0.4rem; margin-bottom:0.5rem; flex-wrap:wrap; }
+.c-tp-lbl { font-size:0.62rem; color:var(--text-3); }
+.c-tp-val { font-family:var(--mono); font-size:0.72rem; color:#22c55e; font-weight:600; }
+.c-tp-sep { color:var(--text-3); }
 </style>
 </head>
 <body>
@@ -466,8 +545,8 @@ footer { border-top:1px solid var(--border); padding:0.55rem 1.5rem; display:fle
       <input class="sb-input" type="number" id="risk-pct" value="2.0" min="0.5" max="5" step="0.5">
     </div>
     <div class="sb-field">
-      <label>Universe</label>
-      <input class="sb-input" type="number" id="universe-size" value="50" min="10" max="500" step="10">
+      <label>Max Results</label>
+      <input class="sb-input" type="number" id="universe-size" value="100" min="10" max="500" step="10">
     </div>
     <button class="btn-scan" id="btn-scan" onclick="triggerScan()">Run Scan</button>
   </div>
@@ -540,13 +619,29 @@ footer { border-top:1px solid var(--border); padding:0.55rem 1.5rem; display:fle
       <div class="sum-sub" id="breadth-sub">Awaiting scan</div>
     </div>
     <div class="sum-cell">
-      <div class="sum-label"><div class="sum-dot" id="gate-dot" style="background:var(--text-3)"></div>Overall Gate</div>
+      <div class="sum-label"><div class="sum-dot" id="gate-dot" style="background:var(--text-3)"></div>Overall Gate
+        <button class="sg-chip" onclick="toggleStateGuide(event)" title="What do the states mean?">State guide</button>
+        <div class="sg-pop" id="state-guide-pop">
+          <div class="sg-pop-hdr">State guide — which trades to take</div>
+          <div class="sl-grid">
+            <div class="sl-row sl-buy"><span class="sl-pill">Pre-breakout</span><span class="sl-where">at / below pivot, coiling</span><span class="sl-verdict">Best — buy as it breaks pivot</span></div>
+            <div class="sl-row sl-buy"><span class="sl-pill">Breakout</span><span class="sl-where">0–3% above pivot + volume</span><span class="sl-verdict">Buy — at the buy point</span></div>
+            <div class="sl-row sl-warn"><span class="sl-pill">Post-BO</span><span class="sl-where">3–5% above pivot</span><span class="sl-verdict">Chasing — blocked, wider stop</span></div>
+            <div class="sl-row sl-no"><span class="sl-pill">Extended</span><span class="sl-where">5–10% above pivot</span><span class="sl-verdict">Too far, stop too wide</span></div>
+            <div class="sl-row sl-no"><span class="sl-pill">Overextended</span><span class="sl-where">&gt;10% above pivot</span><span class="sl-verdict">Chase risk, skip</span></div>
+            <div class="sl-row sl-no"><span class="sl-pill">Damaged</span><span class="sl-where">below stop / SMA50</span><span class="sl-verdict">Pattern failed</span></div>
+            <div class="sl-row sl-no"><span class="sl-pill">Invalid</span><span class="sl-where">below both MAs</span><span class="sl-verdict">Not a setup</span></div>
+          </div>
+          <div class="sl-foot">Only valid-VCP <b>Pre-breakout</b> &amp; <b>Breakout</b> get the green Actionable dot.</div>
+        </div>
+      </div>
       <div class="sum-value none" id="gate-value">—</div>
       <div class="gate-checks" id="gate-checks"><div class="sum-sub">Awaiting scan</div></div>
     </div>
   </div>
 
   <div class="tab-pane active" id="pane-vcp">
+    <div id="trade-plan"></div>
     <div class="content" id="vcp-content">
       <div class="empty-state"><div>No VCP data yet</div><div class="hint">Click Run Scan or press <span class="kbd">S</span></div></div>
     </div>
@@ -757,13 +852,88 @@ function renderGate(gate, regime, breadth, ftd) {
 }
 
 // ── VCP ───────────────────────────────────────────────────────────────────────
-// ── VCP sort state ────────────────────────────────────────────────────────
-let _vcpSortCol = 'score', _vcpSortDir = -1, _vcpFilter = 'all', _vcpData = null, _vcpRendered = [];
+let _vcpSortCol = 'score', _vcpSortDir = -1, _vcpFilter = 'all', _vcpPhase = 'all', _vcpValidOnly = false, _vcpData = null, _vcpRendered = [];
+let _vcpColFilters = { sym:'', score:'', state:'', days:'', vcp:'', vol:'', prox:'', risk:'', rs:'', c:'', bod:'' };
 
-function renderVCP(vcp) {
-  _vcpData = vcp;
-  _renderVCPTable();
+// Breakout phase buckets — exact execution_state → phase mapping
+const _POST_BO_STATES = ['Early-post-breakout','Extended','Overextended'];
+function _vcpPhaseOf(state) {
+  if (state === 'Pre-breakout') return 'pre';
+  if (state === 'Breakout') return 'bo';
+  if (_POST_BO_STATES.includes(state)) return 'post';
+  return 'other';
 }
+
+function _vcpSetFilter(col, val) { _vcpColFilters[col] = val; _renderVCPTable(); }
+
+function renderVCP(vcp) { _vcpData = vcp; _renderVCPTable(); loadTradePlan(); }
+
+async function loadTradePlan() {
+  const el = document.getElementById('trade-plan');
+  if (!el) return;
+  const acct = parseFloat(document.getElementById('account-size')?.value) || 500000;
+  const risk = parseFloat(document.getElementById('risk-pct')?.value) || 2.0;
+  try {
+    const p = await fetch(`/api/plan?account_size=${acct}&risk_pct=${risk}`).then(r => r.json());
+    const h = p.heat;
+    const pct = Math.min(100, (h.total_risk_pct / h.budget_pct) * 100);
+    const heatCls = h.total_risk_pct >= h.budget_pct ? 'over' : h.total_risk_pct >= h.budget_pct*0.75 ? 'warn' : 'ok';
+    const inr = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+    const ordersHtml = p.orders.length ? `
+      <div style="overflow-x:auto">
+      <table class="hist-table">
+        <thead><tr><th>Symbol</th><th>State</th><th>Rating</th><th>Entry</th><th>Stop</th><th>Target 2R</th><th>R:R</th><th>Qty</th><th>Risk</th><th>Order</th><th></th></tr></thead>
+        <tbody>
+          ${p.orders.map(o => `<tr>
+            <td class="sym">${o.symbol}</td>
+            <td style="font-size:0.7rem">${o.state}</td>
+            <td style="font-size:0.7rem">${o.rating_band}</td>
+            <td style="font-family:var(--mono)">${inr(o.signal_entry)}</td>
+            <td style="font-family:var(--mono)">${inr(o.stop_loss)}</td>
+            <td style="font-family:var(--mono);color:var(--green)">${inr(o.take_profit)}</td>
+            <td>${o.reward_risk}</td>
+            <td>${o.shares}</td>
+            <td style="font-size:0.72rem">${inr(o.trade_risk)} <span class="vt-dim">(${o.trade_risk_pct}%)</span></td>
+            <td style="font-size:0.68rem">${o.state==='Breakout'?'revalidate live':'stop-limit bracket'}</td>
+            <td><button class="tc-btn" onclick='copyOrder(${JSON.stringify(o).replace(/'/g,"&#39;")})'>Copy</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>` : `<div style="padding:0.6rem 0.85rem;font-size:0.72rem;color:var(--text-3)">No actionable breakout plans right now — ${p.watchlist.length} on watch, ${p.rejected.length} filtered.</div>`;
+    el.innerHTML = `
+      <div class="plan-block">
+        <div class="plan-hdr">
+          <div class="plan-title">Trade Plan</div>
+          <div class="plan-heat ${heatCls}">
+            <span class="plan-heat-lbl">Portfolio Heat</span>
+            <span class="plan-heat-val">${h.total_risk_pct}% / ${h.budget_pct}%</span>
+            <div class="plan-heat-track"><div class="plan-heat-fill" style="width:${pct}%"></div></div>
+            <span class="plan-heat-sub">${inr(h.total_risk)} of ${inr(h.budget_amount)} · ${h.existing_positions} open + ${h.planned_orders} planned · ${inr(h.remaining)} free</span>
+          </div>
+        </div>
+        ${ordersHtml}
+      </div>`;
+  } catch(e) { el.innerHTML = ''; }
+}
+
+function copyOrder(o) {
+  const t = o.state === 'Breakout'
+    ? `${o.symbol} — REVALIDATE live before entry. Max entry ₹${o.worst_entry}, stop ₹${o.stop_loss}, target ₹${o.take_profit}, qty ${o.shares}`
+    : `BUY ${o.symbol} — stop-limit bracket\nTrigger (buy-stop) ₹${o.signal_entry} | Limit ₹${o.worst_entry}\nStop-loss ₹${o.stop_loss} | Target ₹${o.take_profit} (2R)\nQty ${o.shares} | Risk ₹${o.trade_risk} (${o.trade_risk_pct}%) | R:R ${o.reward_risk}`;
+  navigator.clipboard?.writeText(t);
+  alert('Order copied:\n\n' + t);
+}
+
+function toggleStateGuide(e) {
+  if (e) e.stopPropagation();
+  const p = document.getElementById('state-guide-pop');
+  p.classList.toggle('open');
+}
+document.addEventListener('click', (e) => {
+  const p = document.getElementById('state-guide-pop');
+  if (p && p.classList.contains('open') && !p.contains(e.target) && !e.target.closest('.sg-chip')) {
+    p.classList.remove('open');
+  }
+});
 
 function _renderVCPTable() {
   const el = document.getElementById('vcp-content');
@@ -773,28 +943,49 @@ function _renderVCPTable() {
   let results = (vcp.results || vcp.candidates || []).slice();
   const acctSize = vcp.metadata?.account_size || 500000;
 
-  // filter
+  // actionable tab filter
   if (_vcpFilter === 'act')   results = results.filter(r => r.entry_ready);
   if (_vcpFilter === 'watch') results = results.filter(r => !r.entry_ready);
 
+  // breakout phase filter (pre / breakout / post-BO)
+  if (_vcpPhase !== 'all') results = results.filter(r => _vcpPhaseOf(r.execution_state) === _vcpPhase);
+
+  // valid-VCP only filter
+  if (_vcpValidOnly) results = results.filter(r => r.valid_vcp);
+
   updateTabCount('tab-count-vcp', (vcp.results || vcp.candidates || []).length);
+
+  // column filters
+  const cf = _vcpColFilters;
+  if (cf.sym)   results = results.filter(r => (r.symbol||'').toLowerCase().includes(cf.sym.toLowerCase()));
+  if (cf.score) results = results.filter(r => (r.composite_score??0) >= +cf.score);
+  if (cf.state) results = results.filter(r => (r.execution_state||'').toLowerCase().includes(cf.state.toLowerCase()));
+  if (cf.c)     results = results.filter(r => (r.vcp_pattern?.num_contractions??0) >= +cf.c);
+  if (cf.days)  results = results.filter(r => (r.vcp_pattern?.pattern_duration_days??0) >= +cf.days);
+  if (cf.vcp)   results = results.filter(r => (r.vcp_pattern?.score??0) >= +cf.vcp);
+  if (cf.vol)   results = results.filter(r => (r.volume_pattern?.dry_up_ratio??999) <= +cf.vol);
+  if (cf.prox)  results = results.filter(r => Math.abs(r.pivot_proximity?.distance_from_pivot_pct??999) <= +cf.prox);
+  if (cf.risk)  results = results.filter(r => (r.pivot_proximity?.risk_pct??999) <= +cf.risk);
+  if (cf.rs)    results = results.filter(r => (r.relative_strength?.rs_rank_estimate??0) >= +cf.rs);
+  if (cf.bod)   results = results.filter(r => (r.breakout_date||'').includes(cf.bod));
 
   // sort
   results.sort((a, b) => {
     let av, bv;
     switch (_vcpSortCol) {
       case 'score':  av = a.composite_score ?? 0;  bv = b.composite_score ?? 0; break;
+      case 'sym':    av = a.symbol||'';            bv = b.symbol||''; return av<bv?-_vcpSortDir:av>bv?_vcpSortDir:0;
+      case 'bod':    av = a.breakout_date||'';      bv = b.breakout_date||''; return av<bv?-_vcpSortDir:av>bv?_vcpSortDir:0;
       case 'price':  av = a.price ?? 0;            bv = b.price ?? 0; break;
-      case 'pivot':  av = a.vcp_pattern?.pivot_price ?? a.pivot_proximity?.pivot_price ?? 0;
-                     bv = b.vcp_pattern?.pivot_price ?? b.pivot_proximity?.pivot_price ?? 0; break;
-      case 'prox':   av = a.pivot_proximity?.distance_from_pivot_pct ?? 999;
-                     bv = b.pivot_proximity?.distance_from_pivot_pct ?? 999; break;
-      case 'risk':   av = a.pivot_proximity?.risk_pct ?? 999;
-                     bv = b.pivot_proximity?.risk_pct ?? 999; break;
-      case 'rs':     av = a.relative_strength?.rs_rank_estimate ?? 0;
-                     bv = b.relative_strength?.rs_rank_estimate ?? 0; break;
-      case 'vol':    av = a.volume_pattern?.dry_up_ratio ?? 999;
-                     bv = b.volume_pattern?.dry_up_ratio ?? 999; break;
+      case 'pivot':  av = a.vcp_pattern?.pivot_price ?? 0; bv = b.vcp_pattern?.pivot_price ?? 0; break;
+      case 'stop':   av = a.pivot_proximity?.stop_loss_price ?? 0; bv = b.pivot_proximity?.stop_loss_price ?? 0; break;
+      case 'c':      av = a.vcp_pattern?.num_contractions ?? 0; bv = b.vcp_pattern?.num_contractions ?? 0; break;
+      case 'days':   av = a.vcp_pattern?.pattern_duration_days ?? 0; bv = b.vcp_pattern?.pattern_duration_days ?? 0; break;
+      case 'vcps':   av = a.vcp_pattern?.score ?? 0; bv = b.vcp_pattern?.score ?? 0; break;
+      case 'prox':   av = a.pivot_proximity?.distance_from_pivot_pct ?? 999; bv = b.pivot_proximity?.distance_from_pivot_pct ?? 999; break;
+      case 'risk':   av = a.pivot_proximity?.risk_pct ?? 999; bv = b.pivot_proximity?.risk_pct ?? 999; break;
+      case 'rs':     av = a.relative_strength?.rs_rank_estimate ?? 0; bv = b.relative_strength?.rs_rank_estimate ?? 0; break;
+      case 'vol':    av = a.volume_pattern?.dry_up_ratio ?? 999; bv = b.volume_pattern?.dry_up_ratio ?? 999; break;
       default: av = 0; bv = 0;
     }
     return (av - bv) * _vcpSortDir;
@@ -802,23 +993,47 @@ function _renderVCPTable() {
 
   const nAct   = (vcp.results || vcp.candidates || []).filter(r => r.entry_ready).length;
   const nTotal = (vcp.results || vcp.candidates || []).length;
+  const hasColFilter = Object.values(cf).some(v => v !== '');
+  const allRes = (vcp.results || vcp.candidates || []);
+  const nPre  = allRes.filter(r => _vcpPhaseOf(r.execution_state)==='pre').length;
+  const nBo   = allRes.filter(r => _vcpPhaseOf(r.execution_state)==='bo').length;
+  const nPost = allRes.filter(r => _vcpPhaseOf(r.execution_state)==='post').length;
+  const nValid = allRes.filter(r => r.valid_vcp).length;
 
   const toolbarHtml = `<div class="vcp-toolbar">
     <button class="vcp-filter-btn ${_vcpFilter==='all'?'active':''}" onclick="_vcpFilter='all';_renderVCPTable()">All (${nTotal})</button>
     <button class="vcp-filter-btn ${_vcpFilter==='act'?'active':''}" onclick="_vcpFilter='act';_renderVCPTable()">Actionable (${nAct})</button>
     <button class="vcp-filter-btn ${_vcpFilter==='watch'?'active':''}" onclick="_vcpFilter='watch';_renderVCPTable()">Watchlist (${nTotal-nAct})</button>
-    <span class="vcp-total">sorted by score ↓ — click header to re-sort</span>
+    <span class="vcp-toolbar-sep"></span>
+    <button class="vcp-filter-btn ${_vcpPhase==='all'?'active':''}" onclick="_vcpPhase='all';_renderVCPTable()">All phases</button>
+    <button class="vcp-filter-btn ${_vcpPhase==='pre'?'active':''}" onclick="_vcpPhase='pre';_renderVCPTable()">Pre-BO (${nPre})</button>
+    <button class="vcp-filter-btn ${_vcpPhase==='bo'?'active':''}" onclick="_vcpPhase='bo';_renderVCPTable()">Breakout (${nBo})</button>
+    <button class="vcp-filter-btn ${_vcpPhase==='post'?'active':''}" onclick="_vcpPhase='post';_renderVCPTable()">Post-BO (${nPost})</button>
+    <span class="vcp-toolbar-sep"></span>
+    <button class="vcp-filter-btn ${_vcpValidOnly?'active':''}" onclick="_vcpValidOnly=!_vcpValidOnly;_renderVCPTable()">Valid VCP (${nValid})</button>
+    ${hasColFilter?`<button class="vcp-filter-btn warn" onclick="Object.keys(_vcpColFilters).forEach(k=>_vcpColFilters[k]='');_renderVCPTable()">✕ Clear filters (${results.length}/${nTotal})</button>`:`<span class="vcp-total">${results.length} shown — click header to sort, filter row below</span>`}
   </div>`;
 
-  if (!results.length) {
-    el.innerHTML = toolbarHtml + emptyState('No candidates', 'Try removing filter');
-    return;
-  }
-
-  function th(col, label) {
+  function th(col, label, title='') {
     const active = _vcpSortCol === col;
     const cls = active ? (_vcpSortDir === -1 ? 'sort-desc' : 'sort-asc') : '';
-    return `<th class="${cls}" onclick="if(_vcpSortCol==='${col}'){_vcpSortDir*=-1;}else{_vcpSortCol='${col}';_vcpSortDir=-1;}_renderVCPTable()">${label}</th>`;
+    return `<th class="th-sort ${cls}" title="${title}" onclick="if(_vcpSortCol==='${col}'){_vcpSortDir*=-1;}else{_vcpSortCol='${col}';_vcpSortDir=-1;}_renderVCPTable()">${label}</th>`;
+  }
+
+  function fi(col, placeholder, type='text', extra='') {
+    const v = cf[col];
+    return `<th class="th-filter"><input class="col-filter${v?'  col-filter-active':''}" type="${type}" placeholder="${placeholder}" value="${v}" oninput="_vcpSetFilter('${col}',this.value)" onclick="event.stopPropagation()" ${extra}></th>`;
+  }
+  function fsel(col, options) {
+    const v = cf[col];
+    return `<th class="th-filter"><select class="col-filter${v?' col-filter-active':''}" onchange="_vcpSetFilter('${col}',this.value)" onclick="event.stopPropagation()">
+      <option value="">All</option>${options.map(o=>`<option value="${o.v}" ${v===o.v?'selected':''}>${o.l}</option>`).join('')}
+    </select></th>`;
+  }
+
+  if (!results.length) {
+    el.innerHTML = toolbarHtml + emptyState('No candidates match filters', 'Adjust column filters or clear them');
+    return;
   }
 
   _vcpRendered = results;
@@ -830,8 +1045,14 @@ function _renderVCPTable() {
     const price   = s.price;
     const pivot   = s.vcp_pattern?.pivot_price ?? s.pivot_proximity?.pivot_price;
     const stop    = s.pivot_proximity?.stop_loss_price;
-    const nContr  = s.vcp_pattern?.num_contractions ?? 0;
-    const depth   = s.vcp_pattern?.contractions?.slice(-1)[0]?.depth_pct;
+    const nContr      = s.vcp_pattern?.num_contractions ?? 0;
+    const patDays     = s.vcp_pattern?.pattern_duration_days ?? null;
+    const contractions = s.vcp_pattern?.contractions || [];
+    const depthAll     = contractions.map(c => c.depth_pct?.toFixed(1)+'%').join('→');
+    const vcpScore     = s.vcp_pattern?.score ?? null;
+    const vcpIssues    = s.vcp_pattern?.validation?.issues || [];
+    const vcpValid     = s.vcp_pattern?.valid_vcp ?? false;
+    const vcpTooltip   = vcpIssues.length ? vcpIssues.join('\n') : (vcpValid ? '✓ Valid VCP' : 'No issues found');
     const dryup   = s.volume_pattern?.dry_up_ratio;
     const pivProx = s.pivot_proximity?.distance_from_pivot_pct;
     const risk    = s.pivot_proximity?.risk_pct;
@@ -847,7 +1068,6 @@ function _renderVCPTable() {
 
     const barCls = score>=90?'vt-g':score>=80?'vt-t':score>=70?'vt-b':score>=60?'vt-a':score>=40?'vt-s':'vt-r';
     const barW   = Math.round(score * 0.36);
-
     const dryupCls  = dryup   != null ? (dryup   < 0.8 ? 'vt-pos' : dryup < 1.2 ? '' : 'vt-warn') : 'vt-dim';
     const proxCls   = pivProx != null ? (Math.abs(pivProx) < 3 ? 'vt-pos' : 'vt-warn') : 'vt-dim';
     const riskCls   = risk    != null ? (risk < 8 ? '' : 'vt-warn') : 'vt-dim';
@@ -865,17 +1085,28 @@ function _renderVCPTable() {
 
     return `<tr class="${s.entry_ready?'row-act':'row-watch'}" style="cursor:pointer" onclick="showDecisionTree(${i})">
       <td>${i+1}</td>
-      <td><span class="vt-sym">${(s.symbol||'').replace('.NS','')}</span></td>
+      <td><span class="vt-sym tv-link" onclick="event.stopPropagation();openTV('${(s.symbol||'').replace('.NS','')}');" title="Open on TradingView">${(s.symbol||'').replace('.NS','')} <span class="tv-icon">↗</span></span></td>
       <td><div class="vt-score">
         <div class="vt-bar"><div class="vt-bar-fill ${barCls}" style="width:${barW}px"></div></div>
         <span class="vt-score-num">${score.toFixed(1)}</span>
       </div></td>
       <td><span class="state-pill ${stc}">${stl}</span></td>
+      <td class="${s.breakout_date?'':'vt-dim'}" style="font-family:var(--mono);font-size:0.7rem;white-space:nowrap">${s.breakout_date || '—'}</td>
       <td>${entryCell}</td>
       <td>${fmtInr(pivot)}</td>
       <td>${fmtInr(stop)}</td>
       <td>${nContr}</td>
-      <td class="${depth>10?'vt-warn':''}">${depth!=null?depth.toFixed(1)+'%':'<span class="vt-dim">—</span>'}</td>
+      <td class="${patDays!=null?(patDays>=15?'':'vt-warn'):''}" title="${patDays!=null?(patDays>=15?'✓ Duration OK':'⚠ Need ≥15 trading days'):''}">
+        ${patDays!=null?patDays+'d':'<span class="vt-dim">—</span>'}
+      </td>
+      <td class="${vcpScore!=null?(vcpScore>=70?'vt-pos':vcpScore>=50?'':'vt-warn'):''}" title="${vcpTooltip.replace(/"/g,'&quot;')}" style="cursor:help">${vcpScore!=null?vcpScore:'—'}</td>
+      <td title="${depthAll||''}${vcpIssues.length?' ⚠ '+vcpIssues.join(' | '):''}">
+        ${depthAll ? depthAll.split('→').map((d,ii,a)=>{
+          const raw = contractions[ii]?.depth_pct;
+          const fail = ii===0 && raw!=null && raw<10 && a.length>1;
+          return `<span class="${fail?'vt-warn':''}${ii===a.length-1?' vt-depth-last':''}">${d}</span>`;
+        }).join('<span class="vt-dim">→</span>') : '<span class="vt-dim">—</span>'}
+      </td>
       <td class="${dryupCls}">${dryup!=null?dryup.toFixed(2)+'x':'<span class="vt-dim">—</span>'}</td>
       <td class="${proxCls}">${pivProx!=null?(pivProx>=0?'+':'')+pivProx.toFixed(1)+'%':'<span class="vt-dim">—</span>'}</td>
       <td class="${riskCls}">${risk!=null?risk.toFixed(1)+'%':'<span class="vt-dim">—</span>'}</td>
@@ -887,22 +1118,44 @@ function _renderVCPTable() {
   el.innerHTML = toolbarHtml + `
     <div class="vcp-table-wrap">
       <table class="vcp-table">
-        <thead><tr>
-          <th>#</th>
-          <th>Symbol</th>
-          ${th('score','Score')}
-          <th>State</th>
-          ${th('price','Entry')}
-          ${th('pivot','Pivot')}
-          <th>Stop</th>
-          <th>C</th>
-          <th>Depth</th>
-          ${th('vol','Vol')}
-          ${th('prox','Prox')}
-          ${th('risk','Risk%')}
-          ${th('rs','RS')}
-          <th>Position</th>
-        </tr></thead>
+        <thead>
+          <tr>
+            <th>#</th>
+            ${th('sym','Symbol')}
+            ${th('score','Score')}
+            ${th('state','State')}
+            ${th('bod','BO Date','Breakout date — day price first closed above pivot (— = pre-breakout)')}
+            ${th('price','Entry')}
+            ${th('pivot','Pivot')}
+            ${th('stop','Stop')}
+            ${th('c','C','Contractions')}
+            ${th('days','Days','Pattern duration (trading days, need ≥15)')}
+            ${th('vcps','VCP','VCP pattern score')}
+            <th title="All contraction depths T1→T2 (orange=fails)">Depths</th>
+            ${th('vol','Vol','Volume dry-up ratio (lower=better)')}
+            ${th('prox','Prox','% distance from pivot')}
+            ${th('risk','Risk%','Stop-loss risk %')}
+            ${th('rs','RS','Relative strength rank')}
+            <th>Position</th>
+          </tr>
+          <tr class="filter-row">
+            <th></th>
+            ${fi('sym','sym')}
+            ${fi('score','≥','number','min=0 max=100 step=5')}
+            ${fsel('state',[{v:'Pre-breakout',l:'Pre-BO'},{v:'Breakout',l:'Breakout'},{v:'Early-post',l:'Post-BO'}])}
+            ${fi('bod','YYYY-MM')}
+            <th></th><th></th><th></th>
+            ${fi('c','≥','number','min=1 max=5 step=1')}
+            ${fi('days','≥d','number','min=0 max=200 step=5')}
+            ${fi('vcp','≥','number','min=0 max=100 step=10')}
+            <th></th>
+            ${fi('vol','≤x','number','min=0 max=3 step=0.1')}
+            ${fi('prox','≤%','number','min=0 max=20 step=1')}
+            ${fi('risk','≤%','number','min=0 max=20 step=1')}
+            ${fi('rs','≥','number','min=0 max=100 step=10')}
+            <th></th>
+          </tr>
+        </thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
@@ -975,8 +1228,38 @@ function showDecisionTree(idx) {
     </div>`;
   }
 
-  const sym = (s.symbol || '').replace('.NS', '');
-  const stl = stateLabel(state);
+  const sym          = (s.symbol || '').replace('.NS', '');
+  const stl          = stateLabel(state);
+  const contractions = s.vcp_pattern?.contractions || [];
+  const vcpIssues    = s.vcp_pattern?.validation?.issues || [];
+  const patDays      = s.vcp_pattern?.pattern_duration_days ?? null;
+  const vcpScore     = s.vcp_pattern?.score ?? null;
+
+  const contrHtml = contractions.length ? `
+    <div class="dt-section">
+      <div class="dt-section-title">VCP Contractions${vcpScore!=null?' — pattern score '+vcpScore+'/100':''}${patDays!=null?' — '+patDays+' trading days':''}</div>
+      <table class="dt-contr-table">
+        <thead><tr><th></th><th>High</th><th>Date</th><th>Low</th><th>Date</th><th>Depth</th><th>Dur</th></tr></thead>
+        <tbody>
+          ${contractions.map((c,i) => {
+            const depthFail = i===0 && c.depth_pct < 10 && contractions.length > 1;
+            const expandFail = i > 0 && c.depth_pct > contractions[i-1].depth_pct;
+            const cls = (depthFail || expandFail) ? 'dt-c-fail' : 'dt-c-ok';
+            const warn = depthFail ? '⚠ shallow' : expandFail ? '⚠ expanding' : '✓';
+            return `<tr class="${cls}">
+              <td><strong>${c.label}</strong> <span class="dt-c-warn">${warn}</span></td>
+              <td class="dt-c-price">₹${c.high_price?.toFixed(1)??'—'}</td>
+              <td class="dt-c-date">${c.high_date??'—'}</td>
+              <td class="dt-c-price">₹${c.low_price?.toFixed(1)??'—'}</td>
+              <td class="dt-c-date">${c.low_date??'—'}</td>
+              <td class="${depthFail?'dt-c-bad':'dt-c-good'}">${c.depth_pct?.toFixed(1)??'—'}%</td>
+              <td class="dt-c-date">${c.duration_days??'—'}d</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      ${vcpIssues.length ? `<div class="dt-issues">${vcpIssues.map(x=>`<span class="dt-issue">⚠ ${x}</span>`).join('')}</div>` : ''}
+    </div>` : '';
 
   const body = `
     <div class="dt-header">
@@ -986,6 +1269,7 @@ function showDecisionTree(idx) {
         <span class="dt-score-badge">${score.toFixed(1)}/100</span>
       </div>
     </div>
+    ${contrHtml}
     <div class="dt-tree">
       ${row('Market Gate = GO?', mktOk || mktCaut,
         `${_mktGate} — full size`, `${_mktGate} — ${mktCaut ? 'half size only' : 'do not trade'}`,
@@ -1082,6 +1366,24 @@ function renderBurstCard(r, acct) {
   const stop  = r.stop_price ?? r.stop ?? 0;
   const pos   = r.position || r.position_size || {};
 
+  // Entry / TP
+  const entry   = r.entry_price ?? price;
+  const riskAmt = (entry > 0 && stop > 0 && entry > stop) ? entry - stop : 0;
+  const tp1     = riskAmt > 0 ? entry + riskAmt * 1.5 : 0;
+  const tp2     = riskAmt > 0 ? entry + riskAmt * 2.5 : 0;
+
+  // Recommendation
+  let rec = '', recCls = '';
+  if (r.phase) {
+    if (r.phase === 'ACTIVE_DRIFT' || r.phase === 'RED_CANDLE_PULLBACK') { rec = 'BUY'; recCls = 'rec-buy'; }
+    else if (r.phase === 'BREAKOUT_HOLD') { rec = 'HOLD'; recCls = 'rec-hold'; }
+    else { rec = 'AVOID'; recCls = 'rec-avoid'; }
+  } else if (r.action) {
+    if (r.action === 'DAY1_ENTRY' || r.action === 'DAY2_ENTRY') { rec = 'BUY'; recCls = 'rec-buy'; }
+    else if (r.action === 'DAY3_PULLBACK_ENTRY' || r.action === 'DAY2_PULLBACK_WATCH') { rec = 'WATCH'; recCls = 'rec-hold'; }
+    else { rec = 'AVOID'; recCls = 'rec-avoid'; }
+  }
+
   const posHtml = pos.note
     ? `<div class="c-pos"><span class="c-pos-note">${pos.note}</span></div>`
     : pos.shares > 0
@@ -1104,26 +1406,79 @@ function renderBurstCard(r, acct) {
     `<div class="c-metric"><span class="c-ml">${l}</span><span class="c-mv">${v}</span></div>`
   ).join('');
 
+  // Earnings streak (PEAD-specific)
+  let earningsHtml = '';
+  if (r.earnings_quarters && r.earnings_quarters.length) {
+    const dots = r.earnings_quarters.map(q => {
+      const pct = q.surprise_pct != null ? (q.surprise_pct * 100).toFixed(1) + '%' : '?';
+      if (q.beat === 1) return `<span class="eq-dot eq-beat" title="Beat ${pct}">✓</span>`;
+      if (q.beat === 0) return `<span class="eq-dot eq-miss" title="Miss ${pct}">✗</span>`;
+      return `<span class="eq-dot eq-unk" title="No estimate">?</span>`;
+    }).join('');
+    const sueMod = r.sue_modifier != null ? r.sue_modifier : 0;
+    const sueColor = sueMod > 0 ? 'var(--green)' : sueMod < 0 ? 'var(--red,#e55)' : 'var(--text-3)';
+    const scoreLine = r.base_score != null
+      ? `<span style="font-size:0.62rem;color:var(--text-3)">base ${r.base_score} <span style="color:${sueColor}">${sueMod>=0?'+':''}${sueMod} SUE</span></span>`
+      : '';
+    earningsHtml = `
+      <div class="eq-row">
+        <span class="eq-lbl">Earnings 4Q</span>
+        <span class="eq-dots">${dots}</span>
+        ${scoreLine}
+      </div>`;
+  }
+
+  // Interpretation line (PEAD-specific)
+  const interpHtml = r.earnings_interpretation
+    ? `<div class="eq-interp">${r.earnings_interpretation}</div>`
+    : '';
+
+  const tpHtml = tp1 > 0
+    ? `<div class="c-tp-row">
+        <span class="c-tp-lbl">TP1 (1.5R)</span><span class="c-tp-val">₹${tp1.toFixed(1)}</span>
+        <span class="c-tp-sep">·</span>
+        <span class="c-tp-lbl">TP2 (2.5R)</span><span class="c-tp-val">₹${tp2.toFixed(1)}</span>
+       </div>`
+    : '';
+
   return `
     <div class="card">
       <div class="c-bar ${sc}"></div>
       <div class="c-body">
         <div class="c-hdr">
-          <div><div class="c-sym">${sym}</div></div>
+          <div><div class="c-sym tv-link" onclick="openTV('${sym}')" title="Open ${sym} on TradingView">${sym} <span class="tv-icon">↗</span></div></div>
           <div class="c-right">
+            ${rec ? `<div class="rec-badge ${recCls}">${rec}</div>` : ''}
             <div class="c-score-lbl">${score}/100</div>
             ${rating ? `<div class="state-pill s-pre">${rating}</div>` : ''}
           </div>
         </div>
         <div class="c-prices">
           <div><div class="c-price-lbl">Price</div><div class="c-price-val">₹${price.toFixed(1)}</div></div>
+          <div>
+            <div class="c-price-lbl">
+              ${r.entry_type==='STOP_LIMIT'?'Entry trigger':r.entry_type==='MARKET'?'Entry (mkt)':'Entry'}
+            </div>
+            <div class="c-price-val ${r.entry_price?'':'na'} ${r.entry_type==='STOP_LIMIT'?'entry-trigger':''}">
+              ${r.entry_price?'₹'+r.entry_price.toFixed(1):'—'}
+            </div>
+          </div>
           <div><div class="c-price-lbl">Stop</div><div class="c-price-val ${stop?'':'na'}">${stop?'₹'+stop.toFixed(1):'—'}</div></div>
           <div><div class="c-price-lbl">Risk</div><div class="c-price-val">${r.risk_pct!=null?r.risk_pct.toFixed(1)+'%':'—'}</div></div>
         </div>
+        ${tpHtml}
+        ${r.entry_note?`<div class="entry-note">${r.entry_note}</div>`:''}
         <div class="c-metrics">${metricsHtml}</div>
+        ${earningsHtml}
+        ${interpHtml}
         ${posHtml}
       </div>
     </div>`;
+}
+
+// ── TradingView ───────────────────────────────────────────────────────────────
+function openTV(sym) {
+  window.open('https://www.tradingview.com/chart/?symbol=NSE%3A' + sym, '_blank');
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -1163,6 +1518,7 @@ function toggleLogs() {
 
 // ── Trades ────────────────────────────────────────────────────────────────────
 let _modalAction = null;
+let _tradesById = {};
 
 async function loadTrades() {
   const el = document.getElementById('trades-content');
@@ -1172,7 +1528,9 @@ async function loadTrades() {
       fetch('/api/trades/report').then(r => r.json()),
     ]);
     const byStatus = { IDEA:[], ENTRY_READY:[], ACTIVE:[], CLOSED:[] };
-    trades.forEach(t => { if (byStatus[t.status]) byStatus[t.status].push(t); });
+    _tradesById = {};
+    trades.forEach(t => { _tradesById[t.id] = t; if (byStatus[t.status]) byStatus[t.status].push(t); });
+    (report.trades || []).forEach(t => { _tradesById[t.id] = t; });
     updateTabCount('tab-count-trades', trades.filter(t => ['IDEA','ENTRY_READY','ACTIVE'].includes(t.status)).length);
     const colTitles = { IDEA:'Ideas', ENTRY_READY:'Entry Ready', ACTIVE:'Active', CLOSED:'Closed' };
     const kanbanHtml = `
@@ -1193,6 +1551,13 @@ async function loadTrades() {
             </div>`).join('')}
         </div>
       </div>`;
+
+    const netPnlHtml = report.total > 0 ? `
+      <div class="netpnl-banner">
+        <div class="netpnl-lbl">Net P&amp;L</div>
+        <div class="netpnl-val ${report.total_pnl>=0?'win':'loss'}">${report.total_pnl>=0?'+':''}₹${Number(report.total_pnl).toLocaleString('en-IN')}</div>
+        <div class="netpnl-sub">${report.total} closed · ${report.win_rate}% win · ${report.expectancy_r>0?'+':''}${report.expectancy_r}R exp</div>
+      </div>` : '';
 
     const reportHtml = report.total > 0 ? `
       <div class="sec-block">
@@ -1224,7 +1589,7 @@ async function loadTrades() {
         </div>
         <div style="overflow-x:auto">
         <table class="hist-table">
-          <thead><tr><th>Symbol</th><th>Strategy</th><th>Entry</th><th>Exit</th><th>Shares</th><th>P&amp;L ₹</th><th>P&amp;L %</th><th>R</th><th>Reason</th><th>Date</th></tr></thead>
+          <thead><tr><th>Symbol</th><th>Strategy</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P&amp;L ₹</th><th>P&amp;L %</th><th>R</th><th>Reason</th><th>In Date</th><th>Out Date</th><th></th></tr></thead>
           <tbody>
             ${report.trades.map(t => `<tr>
               <td class="sym">${t.symbol}</td>
@@ -1236,14 +1601,16 @@ async function loadTrades() {
               <td class="tc-pnl ${(t.pnl_pct||0)>0?'win':'loss'}">${(t.pnl_pct||0)>0?'+':''}${(t.pnl_pct||0).toFixed(1)}%</td>
               <td class="tc-pnl ${(t.pnl_r||0)>0?'win':'loss'}">${(t.pnl_r||0)>0?'+':''}${(t.pnl_r||0).toFixed(2)}R</td>
               <td style="font-size:0.7rem;color:var(--text-3)">${t.exit_reason||'—'}</td>
-              <td class="ts">${(t.exit_date||'').slice(0,10)}</td>
+              <td class="ts">${(t.entry_date||'').slice(0,10)||'—'}</td>
+              <td class="ts">${(t.exit_date||'').slice(0,10)||'—'}</td>
+              <td><button class="tc-btn" onclick="openEditModal(${t.id})">Edit</button></td>
             </tr>`).join('')}
           </tbody>
         </table>
         </div>
       </div>` : `<div class="empty-state" style="min-height:100px"><div>No closed trades yet</div><div class="hint">Mark active trades as closed to build your P&amp;L record</div></div>`;
 
-    el.innerHTML = kanbanHtml + reportHtml;
+    el.innerHTML = netPnlHtml + kanbanHtml + reportHtml;
   } catch(e) { el.innerHTML = emptyState('Failed to load trades', e.message); }
 }
 
@@ -1264,8 +1631,8 @@ function renderTradeCard(t) {
   const actions = {
     IDEA:`<button class="tc-btn primary" onclick="promoteStatus(${t.id},'ENTRY_READY')">Approve</button><button class="tc-btn danger" onclick="promoteStatus(${t.id},'CANCELLED')">Skip</button>`,
     ENTRY_READY:`<button class="tc-btn primary" onclick="openEntryModal(${t.id},'${t.symbol}',${pivot||0})">Entered</button><button class="tc-btn" onclick="promoteStatus(${t.id},'IDEA')">← Back</button><button class="tc-btn danger" onclick="promoteStatus(${t.id},'CANCELLED')">Cancel</button>`,
-    ACTIVE:`<button class="tc-btn primary" onclick="openExitModal(${t.id},'${t.symbol}',${entry||0})">Close Trade</button>`,
-    CLOSED:'',
+    ACTIVE:`<button class="tc-btn primary" onclick="openExitModal(${t.id},'${t.symbol}',${entry||0})">Close Trade</button><button class="tc-btn" onclick="openEditModal(${t.id})">Edit</button>`,
+    CLOSED:`<button class="tc-btn" onclick="openEditModal(${t.id})">Edit</button>`,
   };
   const daysAgo = t.created_at ? Math.floor((Date.now()-new Date(t.created_at))/86400000) : 0;
   const meta = t.status === 'CLOSED' ? `${t.strategy} · ${t.exit_reason||''}` : `${t.strategy} · score ${t.score||'?'} · ${daysAgo}d ago`;
@@ -1323,6 +1690,33 @@ function openExitModal(tradeId, symbol, entryPrice) {
     await fetch(`/api/trades/${tradeId}/exit`, {
       method:'PATCH', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ exit_price, exit_reason })
+    });
+    closeModal(); loadTrades();
+  };
+  document.getElementById('trade-modal').classList.add('open');
+}
+
+function openEditModal(tradeId) {
+  const t = _tradesById[tradeId];
+  if (!t) return alert('Trade not found');
+  document.getElementById('modal-title').textContent = `Edit Trade — ${t.symbol}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-field"><label>Entry Price (₹)</label><input class="modal-input" id="e-entry" type="number" step="0.5" value="${t.entry_price??''}"></div>
+    <div class="modal-field"><label>Exit Price (₹)</label><input class="modal-input" id="e-exit" type="number" step="0.5" value="${t.exit_price??''}"></div>
+    <div class="modal-field"><label>Quantity (shares)</label><input class="modal-input" id="e-shares" type="number" step="1" value="${t.shares??''}"></div>
+    <div class="modal-field"><label>Start Date <span style="color:var(--text-3);font-weight:400">(entry)</span></label><input class="modal-input" id="e-sdate" type="date" value="${(t.entry_date||'').slice(0,10)}"></div>
+    <div class="modal-field"><label>End Date <span style="color:var(--text-3);font-weight:400">(exit)</span></label><input class="modal-input" id="e-edate" type="date" value="${(t.exit_date||'').slice(0,10)}"></div>`;
+  _modalAction = async () => {
+    const body = {
+      entry_price: parseFloat(document.getElementById('e-entry').value) || null,
+      exit_price:  parseFloat(document.getElementById('e-exit').value)  || null,
+      shares:      parseInt(document.getElementById('e-shares').value)   || null,
+      entry_date:  document.getElementById('e-sdate').value || null,
+      exit_date:   document.getElementById('e-edate').value || null,
+    };
+    await fetch(`/api/trades/${tradeId}/edit`, {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
     });
     closeModal(); loadTrades();
   };
@@ -1474,6 +1868,21 @@ document.addEventListener('keydown', e => {
 .dt-skip    { background:var(--red-bg);border:1.5px solid var(--red-bd); }
 .dt-skip .dt-verdict-label { color:var(--red); }
 .dt-skip .dt-verdict-note  { color:#7F1D1D; }
+/* Contraction table */
+.dt-section { margin-bottom:1rem; }
+.dt-section-title { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-3); margin-bottom:0.5rem; }
+.dt-contr-table { width:100%; border-collapse:collapse; font-size:0.72rem; }
+.dt-contr-table th { font-size:0.6rem; font-weight:600; text-transform:uppercase; color:var(--text-3); padding:0.2rem 0.5rem; border-bottom:1px solid var(--border); text-align:left; }
+.dt-contr-table td { padding:0.3rem 0.5rem; border-bottom:1px solid var(--border); }
+.dt-c-price { font-family:var(--mono); font-weight:600; color:var(--text-1); }
+.dt-c-date  { color:var(--text-3); font-size:0.67rem; }
+.dt-c-good  { font-family:var(--mono); font-weight:700; color:var(--green); }
+.dt-c-bad   { font-family:var(--mono); font-weight:700; color:var(--amber); }
+.dt-c-warn  { font-size:0.6rem; color:var(--amber); margin-left:0.3rem; }
+.dt-c-ok td  { }
+.dt-c-fail td { background:rgba(245,158,11,0.04); }
+.dt-issues  { display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.5rem; }
+.dt-issue   { font-size:0.63rem; background:rgba(245,158,11,0.1); color:#92400E; border:1px solid rgba(245,158,11,0.25); border-radius:4px; padding:0.15rem 0.45rem; }
 </style>
 </body>
 </html>

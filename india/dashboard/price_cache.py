@@ -54,20 +54,35 @@ class PriceCache:
                     row_count   INTEGER
                 )
             """)
+            cx.execute("""
+                CREATE TABLE IF NOT EXISTS earnings_history (
+                    symbol       TEXT NOT NULL,
+                    quarter      TEXT NOT NULL,
+                    eps_actual   REAL,
+                    eps_estimate REAL,
+                    surprise_pct REAL,
+                    beat         INTEGER,
+                    fetched_at   TEXT,
+                    PRIMARY KEY (symbol, quarter)
+                )
+            """)
             cx.execute(
                 "CREATE INDEX IF NOT EXISTS idx_ohlcv_sym_date ON ohlcv(symbol, date DESC)"
             )
+            cx.execute(
+                "CREATE INDEX IF NOT EXISTS idx_eh_sym ON earnings_history(symbol, quarter DESC)"
+            )
 
     def is_fresh(self, symbol: str) -> bool:
-        """True if cache has data through last completed trading day."""
+        """True if cache has OHLCV data through last completed trading day."""
         last_td = _last_trading_day().isoformat()
         with self._conn() as cx:
             row = cx.execute(
-                "SELECT last_synced FROM sync_log WHERE symbol=?", (symbol,)
+                "SELECT MAX(date) FROM ohlcv WHERE symbol=?", (symbol,)
             ).fetchone()
-        if not row:
+        if not row or not row[0]:
             return False
-        return row[0][:10] >= last_td
+        return row[0] >= last_td
 
     def get_history(self, symbol: str, days: int = 260) -> list:
         """Return OHLCV list newest-first, up to `days` rows."""
@@ -103,6 +118,48 @@ class PriceCache:
                 """INSERT OR REPLACE INTO sync_log (symbol, last_synced, row_count)
                    VALUES (?, ?, ?)""",
                 (symbol, datetime.now().isoformat()[:19], len(rows)),
+            )
+
+    def is_earnings_fresh(self, symbol: str) -> bool:
+        """True if earnings data fetched within last 90 days."""
+        with self._conn() as cx:
+            row = cx.execute(
+                "SELECT MAX(fetched_at) FROM earnings_history WHERE symbol=?", (symbol,)
+            ).fetchone()
+        if not row or not row[0]:
+            return False
+        fetched = datetime.fromisoformat(row[0])
+        return (datetime.now() - fetched).days < 90
+
+    def get_earnings_history(self, symbol: str, n: int = 4) -> list:
+        """Return last n quarters of earnings, newest-first."""
+        with self._conn() as cx:
+            rows = cx.execute(
+                """SELECT quarter, eps_actual, eps_estimate, surprise_pct, beat
+                   FROM earnings_history WHERE symbol=?
+                   ORDER BY quarter DESC LIMIT ?""",
+                (symbol, n),
+            ).fetchall()
+        return [
+            {"quarter": r[0], "eps_actual": r[1], "eps_estimate": r[2],
+             "surprise_pct": r[3], "beat": r[4]}
+            for r in rows
+        ]
+
+    def upsert_earnings(self, symbol: str, rows: list) -> None:
+        """Insert/replace earnings history rows."""
+        if not rows:
+            return
+        with self._conn() as cx:
+            cx.executemany(
+                """INSERT OR REPLACE INTO earnings_history
+                       (symbol, quarter, eps_actual, eps_estimate, surprise_pct, beat, fetched_at)
+                   VALUES (?,?,?,?,?,?,?)""",
+                [
+                    (symbol, r["quarter"], r.get("eps_actual"), r.get("eps_estimate"),
+                     r.get("surprise_pct"), r.get("beat"), datetime.now().isoformat()[:19])
+                    for r in rows
+                ],
             )
 
     def stats(self) -> dict:
