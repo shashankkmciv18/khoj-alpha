@@ -639,6 +639,39 @@ async def trade_report():
     return _trade_report()
 
 
+@app.get("/api/avwap")
+async def avwap_scan():
+    """Anchored-VWAP levels for the latest VCP scan universe. Pure calc on
+    cached OHLCV — how far each stock is (%) from FY/YTD/52w AVWAP anchors."""
+    import avwap as avwap_mod
+    from price_cache import PriceCache
+    with _lock:
+        vcp = _state.get("vcp") or {}
+    results = vcp.get("results") or vcp.get("candidates") or []
+    pc = PriceCache()
+    out = []
+    for r in results:
+        sym = r.get("symbol")
+        if not sym:
+            continue
+        cache_sym = r.get("symbol_ns") or (sym if sym.endswith(".NS") else sym + ".NS")
+        bars = pc.get_history(cache_sym, days=300)
+        if not bars:
+            continue
+        price = r.get("price") or bars[0]["close"]
+        lv = avwap_mod.avwap_levels(bars, current_price=price)
+        if not lv:
+            continue
+        out.append({
+            "symbol": sym.replace(".NS", ""),
+            "price": price,
+            "score": r.get("composite_score"),
+            "state": r.get("execution_state"),
+            "levels": lv,
+        })
+    return out
+
+
 @app.get("/api/plan")
 async def trade_plan(account_size: float = 500000, risk_pct: float = 2.0):
     """Breakout trade plans from the latest VCP scan + open positions, with

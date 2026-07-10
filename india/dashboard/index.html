@@ -426,6 +426,7 @@ body { min-height:100vh; display:flex; }
 .plan-heat.over .plan-heat-val { color:var(--red); }   .plan-heat.over .plan-heat-fill { background:var(--red); }
 .plan-heat.ok .plan-heat-val { color:var(--green); }
 .plan-heat-sub { grid-column:1/3; font-size:0.63rem; color:var(--text-3); }
+.avw-rc { display:inline-block; margin-left:0.3rem; font-size:0.58rem; font-weight:700; color:#fff; background:var(--green); border-radius:3px; padding:0 0.22rem; vertical-align:middle; }
 .netpnl-banner { display:flex; align-items:baseline; gap:1rem; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.3rem; margin-bottom:1.1rem; }
 .netpnl-lbl { font-size:0.7rem; font-weight:600; letter-spacing:0.07em; text-transform:uppercase; color:var(--text-3); }
 .netpnl-val { font-size:1.9rem; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -584,6 +585,14 @@ footer { border-top:1px solid var(--border); padding:0.55rem 1.5rem; display:fle
       </button>
     </div>
     <div class="sb-section">
+      <div class="sb-section-lbl">Indicators</div>
+      <button class="nav-item" onclick="switchTab('avwap'); loadAvwap()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        AVWAP
+        <span class="nav-count zero" id="tab-count-avwap">0</span>
+      </button>
+    </div>
+    <div class="sb-section">
       <div class="sb-section-lbl">Analytics</div>
       <button class="nav-item" onclick="switchTab('history'); loadHistory()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -666,6 +675,12 @@ footer { border-top:1px solid var(--border); padding:0.55rem 1.5rem; display:fle
       <div class="empty-state"><div>Loading trades…</div></div>
     </div>
   </div>
+  <div class="tab-pane" id="pane-avwap">
+    <div class="content" id="avwap-content">
+      <div class="empty-state"><div>No AVWAP data</div><div class="hint">Run a scan first, then open this tab</div></div>
+    </div>
+  </div>
+
   <div class="tab-pane" id="pane-history">
     <div class="content" id="history-content">
       <div class="empty-state"><div>Loading scan history…</div></div>
@@ -704,6 +719,7 @@ const TAB_META = {
   ep:      ['Episodic Pivot',  'Gap-up on earnings/news with follow-through'],
   mb:      ['Momentum Burst',  'Single-day 4%+ surges — 3–7 day hold window'],
   trades:  ['Trades',          'Full trade lifecycle — IDEA → ACTIVE → CLOSED'],
+  avwap:   ['AVWAP',           'Anchored VWAP — distance from FY / YTD / 52w levels'],
   history: ['History',         'Scan log and recurring setup analysis'],
 };
 
@@ -864,7 +880,8 @@ function _vcpPhaseOf(state) {
   return 'other';
 }
 
-function _vcpSetFilter(col, val) { _vcpColFilters[col] = val; _renderVCPTable(); }
+let _vcpFocusCol = null;
+function _vcpSetFilter(col, val) { _vcpColFilters[col] = val; _vcpFocusCol = col; _renderVCPTable(); }
 
 function renderVCP(vcp) { _vcpData = vcp; _renderVCPTable(); loadTradePlan(); }
 
@@ -1022,7 +1039,11 @@ function _renderVCPTable() {
 
   function fi(col, placeholder, type='text', extra='') {
     const v = cf[col];
-    return `<th class="th-filter"><input class="col-filter${v?'  col-filter-active':''}" type="${type}" placeholder="${placeholder}" value="${v}" oninput="_vcpSetFilter('${col}',this.value)" onclick="event.stopPropagation()" ${extra}></th>`;
+    // Render numeric filters as text+inputmode so caret restore works after the
+    // table re-render (type="number" rejects setSelectionRange → chars reversed).
+    const inputType = type === 'number' ? 'text' : type;
+    const inputMode = type === 'number' ? 'inputmode="decimal"' : '';
+    return `<th class="th-filter"><input id="cf-${col}" class="col-filter${v?'  col-filter-active':''}" type="${inputType}" ${inputMode} placeholder="${placeholder}" value="${v}" oninput="_vcpSetFilter('${col}',this.value)" onclick="event.stopPropagation()" ${extra}></th>`;
   }
   function fsel(col, options) {
     const v = cf[col];
@@ -1143,7 +1164,7 @@ function _renderVCPTable() {
             ${fi('sym','sym')}
             ${fi('score','≥','number','min=0 max=100 step=5')}
             ${fsel('state',[{v:'Pre-breakout',l:'Pre-BO'},{v:'Breakout',l:'Breakout'},{v:'Early-post',l:'Post-BO'}])}
-            ${fi('bod','YYYY-MM')}
+            ${fi('bod','','date')}
             <th></th><th></th><th></th>
             ${fi('c','≥','number','min=1 max=5 step=1')}
             ${fi('days','≥d','number','min=0 max=200 step=5')}
@@ -1159,6 +1180,13 @@ function _renderVCPTable() {
         <tbody>${rows}</tbody>
       </table>
     </div>`;
+
+  // Restore focus + caret to the filter being typed (innerHTML rebuild drops it,
+  // which caused "one character at a time").
+  if (_vcpFocusCol) {
+    const inp = document.getElementById('cf-' + _vcpFocusCol);
+    if (inp) { inp.focus(); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch(e){} }
+  }
 }
 
 // ── Decision Tree Modal ───────────────────────────────────────────────────
@@ -1725,6 +1753,97 @@ function openEditModal(tradeId) {
 
 function closeModal() { document.getElementById('trade-modal').classList.remove('open'); _modalAction = null; }
 async function submitModal() { if (_modalAction) await _modalAction(); }
+
+// ── AVWAP ─────────────────────────────────────────────────────────────────────
+let _avwapData = null, _avwapFilter = 'all', _avwapSort = 'fy_start', _avwapSearch = '', _avwapState = '';
+function _avwapSetSearch(v) { _avwapSearch = v; _renderAvwap(); }
+
+async function loadAvwap() {
+  const el = document.getElementById('avwap-content');
+  el.innerHTML = `<div class="empty-state"><div>Loading AVWAP…</div></div>`;
+  try {
+    _avwapData = await fetch('/api/avwap').then(r => r.json());
+    _renderAvwap();
+  } catch(e) { el.innerHTML = emptyState('Failed to load AVWAP', e.message); }
+}
+
+function _dp(v) {  // distance-pct cell
+  if (!v || v.dist_pct == null) return `<td class="vt-dim">—</td>`;
+  const cls = v.above ? 'win' : 'loss';
+  const rc = v.reclaim ? `<span class="avw-rc" title="Just reclaimed this level">R</span>` : '';
+  return `<td class="tc-pnl ${cls}" style="font-variant-numeric:tabular-nums">${v.dist_pct>0?'+':''}${v.dist_pct.toFixed(1)}%${rc}</td>`;
+}
+
+function _renderAvwap() {
+  const el = document.getElementById('avwap-content');
+  if (!_avwapData || !_avwapData.length) {
+    el.innerHTML = emptyState('No AVWAP data', 'Run a scan first'); return;
+  }
+  updateTabCount('tab-count-avwap', _avwapData.length);
+  let rows = _avwapData.slice();
+
+  const anyReclaim = x => Object.values(x.levels).some(v => v && v.reclaim);
+  const fyDist = x => (x.levels.fy_start && x.levels.fy_start.dist_pct != null) ? x.levels.fy_start.dist_pct : 9999;
+  if (_avwapFilter === 'reclaim') rows = rows.filter(anyReclaim);
+  if (_avwapFilter === 'near_fy') rows = rows.filter(x => Math.abs(fyDist(x)) <= 2);
+  if (_avwapFilter === 'above_fy') rows = rows.filter(x => x.levels.fy_start && x.levels.fy_start.above);
+  if (_avwapSearch) rows = rows.filter(x => x.symbol.toLowerCase().includes(_avwapSearch.toLowerCase()));
+  if (_avwapState) rows = rows.filter(x => (x.state||'') === _avwapState);
+
+  // sort by chosen anchor's absolute distance (closest to the level first)
+  rows.sort((a,b) => {
+    const da = a.levels[_avwapSort], db = b.levels[_avwapSort];
+    const va = da && da.dist_pct != null ? Math.abs(da.dist_pct) : 9999;
+    const vb = db && db.dist_pct != null ? Math.abs(db.dist_pct) : 9999;
+    return va - vb;
+  });
+
+  const nRec = _avwapData.filter(anyReclaim).length;
+  const nNear = _avwapData.filter(x => Math.abs(fyDist(x)) <= 2).length;
+  const nAbove = _avwapData.filter(x => x.levels.fy_start && x.levels.fy_start.above).length;
+
+  const btn = (f,label) => `<button class="vcp-filter-btn ${_avwapFilter===f?'active':''}" onclick="_avwapFilter='${f}';_renderAvwap()">${label}</button>`;
+  const states = [...new Set(_avwapData.map(x => x.state).filter(Boolean))].sort();
+  const stateOpts = states.map(s => `<option value="${s}" ${_avwapState===s?'selected':''}>${s}</option>`).join('');
+  const toolbar = `<div class="vcp-toolbar">
+    <input id="avwap-search" class="col-filter" style="width:140px;padding:0.3rem 0.5rem;font-size:0.72rem" type="text" placeholder="Search symbol…" value="${_avwapSearch}" oninput="_avwapSetSearch(this.value)">
+    <select class="col-filter" style="width:auto;padding:0.3rem 0.5rem;font-size:0.72rem" onchange="_avwapState=this.value;_renderAvwap()">
+      <option value="">All states</option>${stateOpts}
+    </select>
+    ${btn('all','All ('+_avwapData.length+')')}
+    ${btn('near_fy','Near FY ±2% ('+nNear+')')}
+    ${btn('reclaim','Reclaim ('+nRec+')')}
+    ${btn('above_fy','Above FY ('+nAbove+')')}
+    <span class="vcp-total">${rows.length} shown · sorted by |distance| from ${_avwapSort.replace('_',' ')} · R = reclaimed</span>
+  </div>`;
+
+  const inr = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:1});
+  el.innerHTML = toolbar + `
+    <div style="overflow-x:auto">
+    <table class="hist-table">
+      <thead><tr>
+        <th>Symbol</th><th>Price</th><th>Score</th><th>State</th>
+        <th onclick="_avwapSort='fy_start';_renderAvwap()" style="cursor:pointer">FY-AVWAP</th>
+        <th onclick="_avwapSort='ytd';_renderAvwap()" style="cursor:pointer">YTD</th>
+        <th onclick="_avwapSort='low_52w';_renderAvwap()" style="cursor:pointer">52w-Low</th>
+        <th onclick="_avwapSort='high_52w';_renderAvwap()" style="cursor:pointer">52w-High</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(x => `<tr>
+          <td class="sym tv-link" onclick="openTV('${x.symbol}')">${x.symbol}</td>
+          <td style="font-family:var(--mono)">${inr(x.price)}</td>
+          <td>${x.score!=null?x.score.toFixed(1):'—'}</td>
+          <td style="font-size:0.7rem;color:var(--text-3)">${x.state||'—'}</td>
+          ${_dp(x.levels.fy_start)}${_dp(x.levels.ytd)}${_dp(x.levels.low_52w)}${_dp(x.levels.high_52w)}
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+
+  if (_avwapSearch) {
+    const inp = document.getElementById('avwap-search');
+    if (inp) { inp.focus(); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch(e){} }
+  }
+}
 
 // ── History ───────────────────────────────────────────────────────────────────
 async function loadHistory() {
